@@ -1,6 +1,6 @@
 # ADR-0003: Model routing rules (local Ollama vs hosted Gemini)
 
-- **Status:** Proposed (draft, rules to be finalized with the author)
+- **Status:** Accepted for rules 1-6 (order confirmed). Rule 7 is deferred until the evaluation set exists. Thresholds are still to be set.
 - **Date:** 2026-12-15
 
 ## Context
@@ -13,7 +13,7 @@ Two providers are available behind `IChatClient`: a free local model (`llama3.2:
 4. **Batch or background work** (no user waiting) → **local**.
 5. **Language:** non-English question → **hosted** (local small model is weak).
 6. **Complexity:** multi-document synthesis, comparison, calculation, tool calls or long context → **hosted**; single-document lookup with a strong retrieval match → **local**.
-7. **Quality escalation:** if the local answer fails a grounding check (answer not supported by retrieved chunks), retry **once** on hosted.
+7. **Quality escalation (deferred, not implemented in the first version):** if the local answer fails a grounding check (answer not supported by retrieved chunks), retry **once** on hosted.
 
 Every decision is logged with a reason code (for example `SENSITIVE_LOCAL`, `ESCALATED_UNGROUNDED`) and traced with OpenTelemetry.
 
