@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RagPlayground.Cli/RagPlayground.Cli.csproj" />
+  </Folder>
+</Solution>
