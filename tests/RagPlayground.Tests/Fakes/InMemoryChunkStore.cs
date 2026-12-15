@@ -27,6 +27,15 @@ public sealed class InMemoryChunkStore : IChunkStore
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<RetrievedChunk>> SearchAsync(ReadOnlyMemory<float> queryEmbedding, int topK, CancellationToken ct) =>
-        throw new NotSupportedException("Search is not needed by ingestion tests.");
+    /// <summary>What <see cref="SearchAsync"/> returns (already ordered best first, like the real store).</summary>
+    public List<RetrievedChunk> SearchResults { get; } = [];
+    public float[]? LastQuery { get; private set; }
+    public int? LastTopK { get; private set; }
+
+    public Task<IReadOnlyList<RetrievedChunk>> SearchAsync(ReadOnlyMemory<float> queryEmbedding, int topK, CancellationToken ct)
+    {
+        LastQuery = queryEmbedding.ToArray();
+        LastTopK = topK;
+        return Task.FromResult<IReadOnlyList<RetrievedChunk>>(SearchResults.Take(topK).ToList());
+    }
 }
