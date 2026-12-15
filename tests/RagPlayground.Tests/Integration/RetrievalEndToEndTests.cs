@@ -63,9 +63,12 @@ public sealed class RetrievalEndToEndFixture : IAsyncLifetime
     }
 }
 
+[CollectionDefinition("E2E")]
+public sealed class EndToEndCollection : ICollectionFixture<RetrievalEndToEndFixture>;
+
 [Trait("Category", "Integration")]
+[Collection("E2E")]
 public sealed class RetrievalEndToEndTests(RetrievalEndToEndFixture fixture, ITestOutputHelper output)
-    : IClassFixture<RetrievalEndToEndFixture>
 {
     public static TheoryData<string, string> AnswerableQuestions => new()
     {
@@ -134,5 +137,20 @@ public sealed class RetrievalEndToEndTests(RetrievalEndToEndFixture fixture, ITe
         var results = await new Retriever(fixture.Store, fixture.Embedder).RetrieveAsync(question, default);
 
         Assert.Empty(results);
+    }
+
+    /// <summary>Observation only: does the English embedding model find English documents from Turkish questions?</summary>
+    [Theory]
+    [InlineData("Beş yıllık bir çalışanın yıllık izni kaç gün?", "hr/annual-leave-policy.md")]
+    [InlineData("Yakıt ek ücreti yüzde kaç?", "customer/pricing-and-surcharges.md")]
+    [InlineData("Gümrük belgeleri sınıra kaç saat önce ulaşmalı?", "compliance/customs-clearance-guide.md")]
+    public async Task TurkishQuestion_ScoresAreRecorded(string question, string expectedSource)
+    {
+        var results = await NoThreshold.RetrieveAsync(question, default);
+
+        output.WriteLine($"TR Q: {question}  (expected {expectedSource})");
+        foreach (var r in results)
+            output.WriteLine($"   {r.Score:F3}  {r.Chunk.SourcePath}  [{r.Chunk.Heading}]");
+        Assert.NotEmpty(results);
     }
 }
