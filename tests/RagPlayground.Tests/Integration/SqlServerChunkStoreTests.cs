@@ -126,6 +126,18 @@ public sealed class SqlServerChunkStoreTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task DeleteStaleAsync_RemovesOnlyHigherIndexesOfThatSource()
+    {
+        for (var i = 0; i < 4; i++) await _store.UpsertAsync(MakeChunk("a.md", i), Vec((i, 1f)), default);
+        await _store.UpsertAsync(MakeChunk("b.md", 3), Vec((9, 1f)), default);
+
+        await _store.DeleteStaleAsync("a.md", keepCount: 2, default);
+
+        var left = (await _store.SearchAsync(Vec((0, 1f)), 10, default)).Select(r => (r.Chunk.SourcePath, r.Chunk.Index));
+        Assert.Equivalent(new[] { ("a.md", 0), ("a.md", 1), ("b.md", 3) }, left);
+    }
+
+    [Fact]
     public async Task EnsureSchema_CanBeCalledTwice()
     {
         await _store.EnsureSchemaAsync(default);

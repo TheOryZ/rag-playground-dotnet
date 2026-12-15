@@ -16,6 +16,9 @@ public interface IChunkStore
     /// <summary>Inserts the chunk, or updates it when the same (source, index) already exists.</summary>
     Task UpsertAsync(Chunk chunk, ReadOnlyMemory<float> embedding, CancellationToken ct);
 
+    /// <summary>Removes chunks of a source whose index is <paramref name="keepCount"/> or higher (left over after a document got shorter).</summary>
+    Task DeleteStaleAsync(string sourcePath, int keepCount, CancellationToken ct);
+
     /// <summary>The <paramref name="topK"/> most similar chunks, best first.</summary>
     Task<IReadOnlyList<RetrievedChunk>> SearchAsync(ReadOnlyMemory<float> queryEmbedding, int topK, CancellationToken ct);
 }

@@ -80,6 +80,16 @@ public sealed class SqlServerChunkStore(string connectionString) : IChunkStore
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
+    public async Task DeleteStaleAsync(string sourcePath, int keepCount, CancellationToken ct)
+    {
+        await using var conn = await OpenAsync(ct);
+        await using var cmd = new SqlCommand(
+            "DELETE FROM dbo.Chunks WHERE SourcePath = @p AND ChunkIndex >= @k", conn);
+        cmd.Parameters.AddWithValue("@p", sourcePath);
+        cmd.Parameters.AddWithValue("@k", keepCount);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
     public async Task<IReadOnlyList<RetrievedChunk>> SearchAsync(
         ReadOnlyMemory<float> queryEmbedding, int topK, CancellationToken ct)
     {
