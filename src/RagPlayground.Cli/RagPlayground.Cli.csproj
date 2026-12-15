@@ -1,5 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+  <ItemGroup>
+    <ProjectReference Include="..\RagPlayground.Infrastructure\RagPlayground.Infrastructure.csproj" />
+    <ProjectReference Include="..\RagPlayground.Core\RagPlayground.Core.csproj" />
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
