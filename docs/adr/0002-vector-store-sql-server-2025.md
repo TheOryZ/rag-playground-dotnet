@@ -24,3 +24,4 @@ Approximate vector indexes are **not used initially**. At this scale exact searc
 - (−) Vector-index support in SQL Server is younger, so large-scale behaviour is untested here.
 - (−) Embedding dimension is fixed in the column type. Changing the embedding model (for example `nomic-embed-text`, 768 dimensions) requires a migration and re-embedding.
 - (−) Public readers need SQL Server 2025 to run the project. Setup notes belong in the README.
+- (verified) `Microsoft.Data.SqlClient` 8.0.0 passes vectors natively through `Microsoft.Data.SqlTypes.SqlVector<float>` with `SqlDbType.Vector`; no JSON `CAST` workaround is needed. Cosine similarity is computed as `1 - VECTOR_DISTANCE('cosine', ...)`.
