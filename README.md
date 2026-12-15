@@ -8,7 +8,7 @@ A hands-on playground for building a Retrieval-Augmented Generation (RAG) system
 - Local models through Ollama (`nomic-embed-text`, `llama3.2:3b`), with Google Gemini as an optional second provider
 
 ## Sample data
-`data/kestrel-haul` contains about 20 synthetic documents for **Kestrel Haul Logistics**, a fictional company. All names, numbers and policies are invented for demonstration and do not describe a real company.
+`data/kestrel-haul` contains 22 synthetic documents for **Kestrel Haul Logistics**, a fictional company. All names, numbers and policies are invented for demonstration and do not describe a real company.
 
 ## Status
 Work in progress. Architecture decisions are recorded in [`docs/adr`](docs/adr).

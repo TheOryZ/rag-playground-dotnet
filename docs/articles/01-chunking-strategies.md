@@ -1,25 +1,28 @@
-# Article plan: RAG chunking strategies, measured instead of guessed
+# Makale planı: RAG'da chunking stratejileri, tahmin etmek yerine ölçmek
 
-**Status:** outline only. The article is written after the experiments below have real numbers.
-**Target:** Medium (full article), LinkedIn (short summary). **Timing:** after the eval set exists (Q2); the baseline chunker from Task 1 is the starting point.
+**Durum:** Yalnızca taslak. Makale, aşağıdaki deneyler gerçek sayılar ürettikten sonra yazılacak.
+**Hedef:** Medium (tam makale), LinkedIn (kısa özet). **Zamanlama:** Eval seti hazır olduktan sonra (Q2). Başlangıç noktası, Görev 1'deki temel chunker.
 
-## Thesis
-Chunking is the cheapest RAG setting to change and one of the most expensive to get wrong. Most advice gives defaults ("500 tokens, 10-20% overlap"). This article tests a few defaults on one small, known dataset and reports what actually changed.
+## Ana fikir
+Chunking, RAG'daki en ucuza değiştirilebilen ayarlardan biri, ama yanlış yapılırsa en pahalı hatalardan biri. Çoğu kaynak hazır varsayılan değerler veriyor ("500 token, %10-20 overlap"). Bu makale, birkaç varsayılanı küçük ve bilinen bir veri setinde deniyor ve gerçekte neyin değiştiğini raporluyor.
 
-## Outline
-1. **The problem in one example:** a sentence cut in half ("receive" / "24 working days") and the question that no single chunk can answer.
-2. **Strategies compared**
-   - Fixed-size characters (baseline, the naive way)
-   - Paragraph-aware (pack whole paragraphs up to a limit)
-   - Structure-aware (split on markdown headings first, then paragraphs) - what this project uses
-   - Overlap: 0 / 100 / 160 characters, applied only inside oversized paragraphs
-   - Heading prefix on every chunk (contextual chunking) on/off
-3. **How I measured:** 30-50 golden questions on the synthetic Kestrel Haul dataset; metrics: hit@k (is the right chunk in the top k?), chunks produced, average chunk length, duplicate results in top k.
-4. **Results:** one table, then what surprised me (including anything that did *not* help).
-5. **What I would use and why**, plus the limits of this experiment (tiny dataset, one embedding model, characters instead of tokens).
-6. **Code:** link to the repo; the chunker is ~100 lines.
+## Taslak
+1. **Sorun, tek bir örnekle:** Ortadan kesilmiş bir cümle ("receive" / "24 working days") ve hiçbir parçanın tek başına cevaplayamadığı soru.
+2. **Karşılaştırılan stratejiler**
+   - Sabit boyutlu karakter bölme (başlangıç noktası, naif yöntem)
+   - Paragraf bazlı (bütün paragrafları sınıra kadar birleştirme)
+   - Yapı bazlı (önce markdown başlıkları, sonra paragraflar): bu projedeki yöntem
+   - Overlap: 0 / 100 / 160 karakter, yalnızca sınırı aşan paragrafların içinde
+   - Her parçaya başlık öneki ekleme (bağlamsal chunking): açık / kapalı
+3. **Nasıl ölçtüm:** Sentetik Kestrel Haul veri setinde 30-50 "altın soru". Ölçütler: hit@k (doğru parça ilk k sonuç içinde mi), üretilen parça sayısı, ortalama parça uzunluğu, ilk k içindeki tekrar eden sonuçlar.
+4. **Sonuçlar:** Tek bir tablo, ardından beni şaşırtanlar (işe yaramayanlar dahil).
+5. **Ben ne kullanırdım ve neden**, ayrıca bu deneyin sınırları (küçük veri seti, tek embedding modeli, token yerine karakter).
+6. **Kod:** Repo bağlantısı. Chunker yaklaşık 100 satır.
 
-## Rules for this article
-- Only report numbers I actually measured; no borrowed benchmarks presented as mine.
-- No company data: the dataset is synthetic and says so.
-- Show at least one failure (a question the best strategy still got wrong).
+## Yolda öğrendiğim hata (makaleye girecek)
+İlk sürümde overlap'i yalnızca **tam cümlelerle** ve en fazla 100 karakterle sınırlamıştım. Kısa cümleli sentetik testlerim geçti. Gerçek düzyazıda ise cümleler 150-300 karakter olduğu için hiçbir cümle 100 karaktere sığmadı ve **overlap hiç oluşmadı**. Uzun belgeler eklenince bir test başarısız olarak bunu yakaladı. Çözüm: hiçbir tam cümle sığmıyorsa son cümlenin kuyruğunu kelime sınırından taşımak. Ders: Sentetik ve kısa örneklerle geçen test, gerçek veriyle geçmeyebilir.
+
+## Bu makale için kurallar
+- Yalnızca gerçekten ölçtüğüm sayıları yazarım; ödünç alınmış benchmark'ları kendi sonucummuş gibi sunmam.
+- Şirket verisi yok: veri seti sentetiktir ve makalede bu açıkça belirtilir.
+- En az bir başarısızlık gösteririm (en iyi strateji bile yanlış yaptığı bir soru).

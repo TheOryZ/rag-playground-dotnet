@@ -10,7 +10,8 @@ namespace RagPlayground.Core.Ingestion;
 /// 1) Split on headings (the heading path, e.g. "Leave > Carry-over", is stored on each chunk).
 /// 2) Inside a section, pack whole paragraphs into chunks of at most <c>maxChars</c> characters.
 /// 3) Only a paragraph that is larger than <c>maxChars</c> on its own is split further, on sentence
-///    boundaries, and only there consecutive chunks overlap (by whole sentences, up to <c>overlapChars</c>).
+///    boundaries, and only there consecutive chunks overlap (by whole sentences, up to <c>overlapChars</c>; if no whole
+///    sentence fits, by the tail of the last sentence cut at a word boundary).
 ///    Overlap never crosses a heading or paragraph boundary, where context is already carried by the heading.
 /// Known limits: '#' lines inside fenced code blocks are treated as headings; an oversized list or table is
 /// re-joined with spaces, not line breaks. Sizes are measured in characters, not tokens.
@@ -137,16 +138,29 @@ public static partial class Chunker
         if (current.Count > 0) yield return string.Join(" ", current);
     }
 
-    /// <summary>Trailing whole sentences (up to <paramref name="overlapChars"/>) that still leave room for the next sentence.</summary>
+    /// <summary>
+    /// The overlap for the next chunk: trailing whole sentences (up to <paramref name="overlapChars"/>) that still
+    /// leave room for the next sentence. When even the last sentence is longer than the limit (common in real prose),
+    /// fall back to its tail, cut at a word boundary, so the overlap is never empty and never starts mid-word.
+    /// </summary>
     private static List<string> Carry(List<string> previous, int nextLength, int maxChars, int overlapChars)
     {
         var carry = new List<string>();
+        if (overlapChars == 0) return carry;
+
         for (var i = previous.Count - 1; i >= 0; i--)
         {
             var candidate = carry.Prepend(previous[i]).ToList();
             if (JoinedLength(candidate) > overlapChars || JoinedLength(candidate) + 1 + nextLength > maxChars) break;
             carry = candidate;
         }
+        if (carry.Count > 0) return carry;
+
+        var last = previous[^1];
+        var space = last.IndexOf(' ', Math.Max(0, last.Length - overlapChars));
+        if (space < 0) return carry;
+        var tail = last[(space + 1)..];
+        if (tail.Length > 0 && tail.Length + 1 + nextLength <= maxChars) carry.Add(tail);
         return carry;
     }
 

@@ -58,6 +58,24 @@ public class ChunkerTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Split_OverlapFallsBackToWordBoundary_WhenSentencesAreLongerThanOverlap()
+    {
+        // 6 sentences of about 200 characters: no whole sentence fits into a 100-character overlap.
+        var sentence = string.Join(" ", Enumerable.Range(1, 30).Select(i => $"word{i:00}")) + ".";
+        var text = "# T\n\n" + string.Join(" ", Enumerable.Repeat(sentence, 6));
+
+        var chunks = Chunker.Split(Doc(text), maxChars: 800, overlapChars: 100);
+
+        Assert.True(chunks.Count >= 2);
+        var next = chunks[1].Content;
+        var start = chunks[0].Content.LastIndexOf(next[..20], StringComparison.Ordinal);
+        Assert.True(start > 0, "start of chunk 2 must appear inside chunk 1");
+        Assert.Equal(' ', chunks[0].Content[start - 1]);                         // begins at a word boundary
+        Assert.True(chunks[0].Content.Length - start <= 100);                    // overlap is at most overlapChars
+        Assert.All(chunks, c => Assert.True(c.Content.Length <= 800));
+    }
+
+    [Fact]
     public void Split_OversizedParagraph_OverlapsAtSentenceBoundary()
     {
         var chunks = Chunker.Split(Doc("# T\n\n" + LongParagraph()), maxChars: 800, overlapChars: 100);
@@ -134,9 +152,33 @@ public class ChunkerTests(ITestOutputHelper output)
 
         output.WriteLine($"documents={docs.Count} chunks={all.Count} max={all.Max(c => c.Content.Length)} " +
                          $"avg={all.Average(c => c.Content.Length):F0}");
-        Assert.True(docs.Count >= 20);
+        Assert.True(docs.Count >= 22);
         Assert.All(all, c => Assert.True(c.Content.Length <= 800));
         Assert.All(docs, d => Assert.Contains(all, c => c.SourcePath == d.RelativePath));
+    }
+
+    [Fact]
+    public void Split_RealDataset_LongDocuments_ProduceOverlappingChunks()
+    {
+        var docs = MarkdownLoader.LoadDirectory(FindDatasetRoot());
+        var overlapping = new List<string>();
+
+        foreach (var doc in docs)
+        {
+            var chunks = Chunker.Split(doc, maxChars: 800, overlapChars: 100);
+            for (var i = 1; i < chunks.Count; i++)
+            {
+                var (previous, next) = (chunks[i - 1], chunks[i]);
+                if (previous.Heading != next.Heading) continue;
+                var start = previous.Content.LastIndexOf(next.Content[..25], StringComparison.Ordinal);
+                if (start >= 0 && previous.Content.Length - start <= 110)
+                    overlapping.Add($"{doc.RelativePath} [{previous.Index}->{next.Index}]");
+            }
+        }
+
+        output.WriteLine("overlapping pairs: " + string.Join(", ", overlapping));
+        Assert.Contains(overlapping, o => o.StartsWith("operations/business-continuity-plan.md"));
+        Assert.Contains(overlapping, o => o.StartsWith("compliance/subcontractor-carrier-handbook.md"));
     }
 
     private static string FindDatasetRoot()
