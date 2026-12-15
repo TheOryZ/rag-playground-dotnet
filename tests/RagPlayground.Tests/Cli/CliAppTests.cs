@@ -1,0 +1,145 @@
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using RagPlayground.Cli;
+using RagPlayground.Core.Answering;
+using RagPlayground.Core.Ingestion;
+using RagPlayground.Core.Models;
+using RagPlayground.Core.Retrieval;
+using RagPlayground.Tests.Fakes;
+
+namespace RagPlayground.Tests.Cli;
+
+public sealed class CliAppTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "rag-cli-" + Guid.NewGuid().ToString("N"));
+    private readonly InMemoryChunkStore _store = new();
+    private readonly FakeEmbeddingGenerator _embedder = new();
+    private readonly FakeChatClient _chat = new("24 working days.");
+    private readonly StringWriter _out = new();
+    private readonly StringWriter _err = new();
+    private readonly ServiceProvider _services;
+
+    public CliAppTests()
+    {
+        Directory.CreateDirectory(_root);
+        var services = new ServiceCollection();
+        services.AddSingleton<IChunkStore>(_store);
+        services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(_embedder);
+        services.AddSingleton<IChatClient>(_chat);
+        services.AddSingleton(sp => new IngestionService(_store, _embedder));
+        services.AddSingleton(sp => new RagAnswerer(new Retriever(_store, _embedder), _chat));
+        _services = services.BuildServiceProvider();
+    }
+
+    public void Dispose()
+    {
+        _services.Dispose();
+        Directory.Delete(_root, recursive: true);
+    }
+
+    private Task<int> Run(string[] args, string input = "") =>
+        CliApp.RunAsync(args, new StringReader(input), _out, _err, _services, default);
+
+    private void StoreHit(string path, double score) =>
+        _store.SearchResults.Add(new RetrievedChunk(new Chunk(path, "hr", "H", 0, "content", "h".PadRight(64, '0')), score));
+
+    [Fact]
+    public async Task NoArguments_PrintsUsage_AndReturns2()
+    {
+        var code = await Run([]);
+
+        Assert.Equal(2, code);
+        Assert.Contains("ingest", _err.ToString());
+        Assert.Contains("ask", _err.ToString());
+    }
+
+    [Fact]
+    public async Task UnknownCommand_PrintsUsage_AndReturns2()
+    {
+        var code = await Run(["frobnicate"]);
+
+        Assert.Equal(2, code);
+        Assert.Contains("frobnicate", _err.ToString());
+    }
+
+    [Fact]
+    public async Task Ingest_PrintsCounts_AndStoresChunks()
+    {
+        File.WriteAllText(Path.Combine(_root, "a.md"), "# A\n\none\n\n# B\n\ntwo");
+
+        var code = await Run(["ingest", _root]);
+
+        Assert.Equal(0, code);
+        Assert.Contains("1 documents, 2 chunks (0 unchanged)", _out.ToString());
+        Assert.Equal(2, _store.Chunks.Count);
+    }
+
+    [Fact]
+    public async Task Ingest_SecondRun_ReportsUnchangedChunks()
+    {
+        File.WriteAllText(Path.Combine(_root, "a.md"), "# A\n\none");
+        await Run(["ingest", _root]);
+        _out.GetStringBuilder().Clear();
+
+        await Run(["ingest", _root]);
+
+        Assert.Contains("1 documents, 1 chunks (1 unchanged)", _out.ToString());
+    }
+
+    [Fact]
+    public async Task Ingest_MissingFolder_PrintsOneLineError_NotAStackTrace()
+    {
+        var code = await Run(["ingest", Path.Combine(_root, "nope")]);
+
+        Assert.Equal(1, code);
+        var error = _err.ToString();
+        Assert.Contains("not found", error, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(" at ", error);
+        Assert.Single(error.Split('\n', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    [Fact]
+    public async Task Ask_PrintsAnswerAndSources()
+    {
+        StoreHit("hr/leave.md", 0.9);
+
+        var code = await Run(["ask", "How", "many", "days?"]);
+
+        Assert.Equal(0, code);
+        var output = _out.ToString();
+        Assert.Contains("24 working days.", output);
+        Assert.Contains("Sources:", output);
+        Assert.Contains("hr/leave.md", output);
+    }
+
+    [Fact]
+    public async Task Ask_WordsAreJoinedIntoOneQuestion()
+    {
+        StoreHit("hr/leave.md", 0.9);
+
+        await Run(["ask", "How", "many", "days?"]);
+
+        Assert.Equal("How many days?", _embedder.EmbeddedTexts.Single());
+    }
+
+    [Fact]
+    public async Task Ask_NothingRelevant_PrintsFixedMessage_WithoutSourcesSection()
+    {
+        var code = await Run(["ask", "capital of France?"]);
+
+        Assert.Equal(0, code);
+        Assert.Contains(RagAnswerer.NotInDocumentsMessage, _out.ToString());
+        Assert.DoesNotContain("Sources:", _out.ToString());
+    }
+
+    [Fact]
+    public async Task Ask_WithoutQuestion_ReadsQuestionsFromInput_UntilAnEmptyLine()
+    {
+        StoreHit("hr/leave.md", 0.9);
+
+        var code = await Run(["ask"], input: "first question\nsecond question\n\nignored\n");
+
+        Assert.Equal(0, code);
+        Assert.Equal(new[] { "first question", "second question" }, _embedder.EmbeddedTexts);
+    }
+}

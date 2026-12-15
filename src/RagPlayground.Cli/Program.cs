@@ -1,20 +1,32 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using RagPlayground.Cli;
+using RagPlayground.Infrastructure;
 using RagPlayground.Infrastructure.Ai;
 
-// Temporary entry point: verifies the local Ollama setup. Replaced by the real CLI in Task 6.
-// Note: use 127.0.0.1, not "localhost". On Windows "localhost" can resolve to IPv6 (::1)
-// first, while Ollama listens on IPv4 only.
-var baseUrl = args.Length > 0 ? args[0] : "http://127.0.0.1:11434";
-var chatModel = args.Length > 1 ? args[1] : "llama3.2:3b";
-var options = new OllamaOptions(baseUrl, chatModel, "nomic-embed-text");
-using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+// Composition root: read settings, register services, run the command.
+// Environment variables override appsettings.json, for example RAG_Database__ConnectionString.
+var configuration = new ConfigurationBuilder()
+    .SetBasePath(AppContext.BaseDirectory)
+    .AddJsonFile("appsettings.json", optional: false)
+    .AddEnvironmentVariables(prefix: "RAG_")
+    .Build();
+
+using var services = new ServiceCollection().AddRagPlayground(configuration).BuildServiceProvider();
+
 try
 {
-    await OllamaPreflight.CheckAsync(options, http, CancellationToken.None);
-    Console.WriteLine("Ollama preflight OK.");
+    // Fail early, with a readable message, when Ollama or its models are not ready.
+    if (args.Length > 0 && args[0].ToLowerInvariant() is "ingest" or "ask")
+    {
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        await OllamaPreflight.CheckAsync(services.GetRequiredService<OllamaOptions>(), http, CancellationToken.None);
+    }
 }
 catch (InvalidOperationException ex)
 {
-    Console.Error.WriteLine(ex.Message);
+    Console.Error.WriteLine($"Error: {ex.Message}");
     return 1;
 }
-return 0;
+
+return await CliApp.RunAsync(args, Console.In, Console.Out, Console.Error, services, CancellationToken.None);

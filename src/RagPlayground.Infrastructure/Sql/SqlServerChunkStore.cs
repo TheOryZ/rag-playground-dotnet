@@ -38,8 +38,10 @@ public sealed class SqlServerChunkStore(string connectionString) : IChunkStore
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
+    /// <summary>Creates the database (if missing) and the tables. Safe to call repeatedly.</summary>
     public async Task EnsureSchemaAsync(CancellationToken ct)
     {
+        await EnsureDatabaseAsync(connectionString, ct);
         await using var conn = await OpenAsync(ct);
         await using var cmd = new SqlCommand(ReadSchemaScript(), conn);
         await cmd.ExecuteNonQueryAsync(ct);
