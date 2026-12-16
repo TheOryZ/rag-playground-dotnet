@@ -93,3 +93,15 @@ Decisions the draft left open:
 
 **Finding: rule 1 triggers on irrelevant chunks.** The Turkish question "Yakıt ek ücreti yüzde kaç?" retrieved an unrelated `hr/expense-reimbursement.md` chunk as the fourth result, so the whole request was routed `SENSITIVE_LOCAL` and the weak local model refused, although the answer is in a non-confidential document. This is the safe direction (nothing confidential leaves), but it makes the hosted model unreachable whenever any confidential chunk is in the top 4. Options, not decided: (A) keep as is; (B) when the hosted model is chosen, drop confidential chunks from the context instead of blocking hosted; (C) treat a chunk as confidential only if its score is above a relevance threshold. Each trades quality against the strictness of "confidential content never leaves".
 
+### Decision: option B for rule 1, with a guard (2026-12-16)
+
+Option B was chosen: when confidential chunks are only trailing results, they are withheld from the hosted model instead of forcing the whole request local. Implemented as follows:
+- **Guard (not in the original option B):** if the best-scoring chunk, or a chunk tied with it, is confidential, the question is about confidential content and everything stays local (`SENSITIVE_LOCAL`, or blocked when the local model is down). Without this guard every real HR question would go to the hosted model with its HR chunks removed and be answered "not found", which is worse than the previous behaviour.
+- Otherwise rules 3-6 are judged on the non-confidential chunks. If the result is hosted, the decision lists the withheld documents (`WithheldSources`) and the prompt is rebuilt from the remaining chunks, so confidential text is never in the request. If the result is local, the local model still sees all chunks. The same withholding applies to the run-time fallback from local to hosted.
+- The `Sources` list and the CLI line leave out / mention withheld documents: `[hosted: LANGUAGE_HOSTED, 1 confidential document withheld]`.
+- Result: the Turkish fuel question that was forced local (and refused) now goes to Gemini and is answered correctly (7,5%) with the HR chunk withheld.
+
+Known limits: a confidential chunk that ranks just below the best one but is actually needed is invisible to the hosted model, which then answers "not found"; the 0.0 score margin for "tied" is strict, so a confidential chunk 0.01 below the best is already withheld. Unit tests check that the hosted client's messages contain no confidential text; that is not an inspection of the network traffic.
+
+Observation: the whole `hr` category is configured confidential, but it contains documents such as driver working hours and the leave policy that are not personal data. Real HR questions therefore stay local (and the local model often refuses them). Listing individual files in `Routing:ConfidentialSources` instead of the whole category would let the hosted model answer them.
+

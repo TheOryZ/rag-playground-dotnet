@@ -38,9 +38,56 @@ public class ModelRouterTests
     }
 
     [Fact]
-    public void Confidential_OneConfidentialChunkAmongMany_StillRoutesLocal() =>
+    public void Confidential_TopChunk_EvenAmongMany_RoutesLocal() =>
         Assert.Equal("SENSITIVE_LOCAL", _router.Decide(Request(chunks:
-            [Hit("customer/a.md", 0.9), Hit("operations/b.md", 0.8), Hit("hr/c.md", 0.7)])).ReasonCode);
+            [Hit("hr/c.md", 0.9), Hit("customer/a.md", 0.8), Hit("operations/b.md", 0.7)])).ReasonCode);
+
+    [Fact]
+    public void Confidential_TiedWithTheBestChunk_IsTreatedAsConfidential() =>
+        Assert.Equal("SENSITIVE_LOCAL", _router.Decide(Request(chunks: [Hit("customer/a.md", 0.8), Hit("hr/c.md", 0.8)])).ReasonCode);
+
+    // ---- option B: confidential chunks that are only trailing distractors are withheld from the hosted model
+    [Fact]
+    public void ConfidentialBelowTheBest_TurkishQuestion_GoesHosted_AndTheConfidentialSourceIsWithheld()
+    {
+        var d = _router.Decide(Request("Yakıt ek ücreti yüzde kaç?", [Hit("customer/pricing.md", 0.8), Hit("hr/expenses.md", 0.5)]));
+
+        Assert.Equal(ModelTarget.Hosted, d.Target);
+        Assert.Equal("LANGUAGE_HOSTED", d.ReasonCode);
+        Assert.Equal(["hr/expenses.md"], d.WithheldSources);
+    }
+
+    [Fact]
+    public void ConfidentialBelowTheBest_SimpleQuestion_StaysLocal_AndNothingIsWithheld()
+    {
+        var d = _router.Decide(Request(chunks: [Hit("customer/pricing.md", 0.8), Hit("hr/expenses.md", 0.5)]));
+
+        Assert.Equal(new RoutingDecision(ModelTarget.Local, "SIMPLE_LOCAL"), d);   // local sees everything
+        Assert.Empty(d.WithheldSources);
+    }
+
+    [Fact]
+    public void ConfidentialBelowTheBest_LocalDown_FallsBackToHosted_WithTheSourceWithheld()
+    {
+        var d = _router.Decide(Request(chunks: [Hit("customer/pricing.md", 0.8), Hit("hr/expenses.md", 0.5)], localHealthy: false));
+
+        Assert.Equal("FALLBACK_HOSTED", d.ReasonCode);
+        Assert.Equal(["hr/expenses.md"], d.WithheldSources);
+    }
+
+    [Fact]
+    public void Complexity_IsJudgedOnTheChunksTheHostedModelWouldSee() =>
+        Assert.Equal("SIMPLE_LOCAL", _router.Decide(Request(chunks:
+            [Hit("a/1.md", 0.9), Hit("b/2.md", 0.8), Hit("hr/3.md", 0.7)])).ReasonCode);   // hr/3 is withheld, so only 2 documents count
+
+    [Fact]
+    public void ForHosted_SplitsConfidentialFromVisibleChunks()
+    {
+        var (kept, withheld) = _router.ForHosted([Hit("a/1.md", 0.9), Hit("hr/2.md", 0.8), Hit("hr/2.md", 0.7), Hit("b/3.md", 0.6)]);
+
+        Assert.Equal(["a/1.md", "b/3.md"], kept.Select(c => c.Chunk.SourcePath));
+        Assert.Equal(["hr/2.md"], withheld);
+    }
 
     [Fact]
     public void Confidential_Matching_IgnoresCaseAndBackslashes() =>

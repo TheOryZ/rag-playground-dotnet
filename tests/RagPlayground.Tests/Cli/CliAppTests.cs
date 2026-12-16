@@ -183,4 +183,15 @@ public sealed class CliAppTests : IDisposable
         Assert.DoesNotContain("[local", _out.ToString());
         Assert.DoesNotContain("[hosted", _out.ToString());
     }
+
+    [Fact]
+    public async Task Ask_MentionsWithheldConfidentialDocuments_InTheRoutingLine()
+    {
+        StoreHit("customer/pricing.md", 0.9);
+        _chat.Decision = new RagPlayground.Core.Routing.RoutingDecision(RagPlayground.Core.Routing.ModelTarget.Hosted, "LANGUAGE_HOSTED", WithheldSources: ["hr/expenses.md"]);
+
+        await Run(["ask", "Yakıt", "ek", "ücreti?"]);
+
+        Assert.Contains("[hosted: LANGUAGE_HOSTED, 1 confidential document withheld]", _out.ToString());
+    }
 }

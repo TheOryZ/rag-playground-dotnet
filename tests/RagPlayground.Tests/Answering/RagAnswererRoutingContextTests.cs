@@ -49,4 +49,23 @@ public class RagAnswererRoutingContextTests
 
         Assert.Null(answer.Route);
     }
+
+    [Fact]
+    public async Task Ask_Sources_LeaveOutDocumentsWithheldFromTheHostedModel()
+    {
+        var store = new InMemoryChunkStore
+        {
+            SearchResults =
+            {
+                new RetrievedChunk(new Chunk("customer/pricing.md", "customer", "H", 0, "7.5%", "h"), 0.8),
+                new RetrievedChunk(new Chunk("hr/expenses.md", "hr", "H", 0, "secret", "h"), 0.7),
+            }
+        };
+        var chat = new FakeChatClient("7.5%") { Decision = new RoutingDecision(ModelTarget.Hosted, "LANGUAGE_HOSTED", WithheldSources: ["hr/expenses.md"]) };
+        var answerer = new RagAnswerer(new Retriever(store, new FakeEmbeddingGenerator()), chat);
+
+        var answer = await answerer.AskAsync("Yakıt ek ücreti yüzde kaç?", default);
+
+        Assert.Equal(["customer/pricing.md"], answer.Sources);
+    }
 }

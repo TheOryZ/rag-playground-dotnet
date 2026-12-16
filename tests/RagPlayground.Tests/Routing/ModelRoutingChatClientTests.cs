@@ -153,6 +153,45 @@ public class RoutingChatClientTests
         Assert.Equal("hosted", text);
     }
 
+    private static RetrievedChunk Secret(string source, double score) =>
+        new(new Chunk(source, source.Split('/')[0], "H", 0, "SECRET-HR-TEXT", "h"), score);
+
+    private static RetrievedChunk Plain(string source, double score) =>
+        new(new Chunk(source, source.Split('/')[0], "H", 0, "PUBLIC-TEXT", "h"), score);
+
+    [Fact]
+    public async Task Hosted_NeverReceivesWithheldConfidentialText_ButStillGetsTheRest()
+    {
+        var response = await Client().GetResponseAsync(Messages("q"), Context("Yakıt ek ücreti yüzde kaç?", Plain("customer/pricing.md", 0.8), Secret("hr/expenses.md", 0.5)));
+
+        Assert.Equal("hosted answer", response.Text);
+        var sent = string.Join("\n", _hosted.LastMessages.Select(m => m.Text));
+        Assert.DoesNotContain("SECRET-HR-TEXT", sent);
+        Assert.DoesNotContain("hr/expenses.md", sent);
+        Assert.Contains("PUBLIC-TEXT", sent);
+        Assert.Contains("Yakıt ek ücreti yüzde kaç?", sent);
+        Assert.Equal(["hr/expenses.md"], ((RoutingDecision)response.AdditionalProperties![ChatRoutingContext.DecisionKey]!).WithheldSources);
+    }
+
+    [Fact]
+    public async Task Local_StillReceivesEverything()
+    {
+        await Client().GetResponseAsync(Messages("original"), Context("What is the fuel surcharge?", Plain("customer/pricing.md", 0.8), Secret("hr/expenses.md", 0.5)));
+
+        Assert.Equal("original", _local.LastMessages.Single().Text);     // messages untouched on the local path
+    }
+
+    [Fact]
+    public async Task RuntimeFallbackToHosted_AlsoWithholdsConfidentialText()
+    {
+        var failing = new ThrowingChatClient(new HttpRequestException("down"));
+        var client = new ModelRoutingChatClient(failing, _hosted, new ModelRouter(Options), _log, () => true, () => true);
+
+        await client.GetResponseAsync(Messages("q"), Context("What is the fuel surcharge?", Plain("customer/pricing.md", 0.8), Secret("hr/expenses.md", 0.5)));
+
+        Assert.DoesNotContain("SECRET-HR-TEXT", string.Join("\n", _hosted.LastMessages.Select(m => m.Text)));
+    }
+
     [Fact]
     public async Task HostedCallFails_FallsBackToLocal()
     {

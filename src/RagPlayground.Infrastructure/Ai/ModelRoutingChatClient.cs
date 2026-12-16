@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
+using RagPlayground.Core.Answering;
 using RagPlayground.Core.Routing;
 
 namespace RagPlayground.Infrastructure.Ai;
@@ -48,16 +49,17 @@ public sealed class ModelRoutingChatClient : DelegatingChatClient
 
         try
         {
-            var response = await ClientFor(decision).GetResponseAsync(list, forwarded, cancellationToken);
+            var response = await ClientFor(decision).GetResponseAsync(MessagesFor(decision, list, options), forwarded, cancellationToken);
             return Annotate(response, decision);
         }
         catch (Exception ex) when (ShouldFallBack(ex, decision))
         {
             _logger?.LogWarning(ex, "Local model failed; retrying on hosted. Reason {ReasonCode}", "FALLBACK_HOSTED");
-            var fallback = new RoutingDecision(ModelTarget.Hosted, "FALLBACK_HOSTED");
+            var withheld = ChatRoutingContext.From(options) is { } ctx ? _router.ForHosted(ctx.Chunks).Withheld : [];
+            var fallback = new RoutingDecision(ModelTarget.Hosted, "FALLBACK_HOSTED", WithheldSources: withheld);
             Log(fallback);
             _onHostedCall?.Invoke();
-            return Annotate(await _hosted!.GetResponseAsync(list, forwarded, cancellationToken), fallback);
+            return Annotate(await _hosted!.GetResponseAsync(MessagesFor(fallback, list, options), forwarded, cancellationToken), fallback);
         }
         catch (Exception ex) when (ShouldFallBackToLocal(ex, decision))
         {
@@ -73,7 +75,7 @@ public sealed class ModelRoutingChatClient : DelegatingChatClient
     {
         var list = messages as IList<ChatMessage> ?? messages.ToList();
         var decision = Decide(list, options);
-        await foreach (var update in ClientFor(decision).GetStreamingResponseAsync(list, WithoutContext(options), cancellationToken))
+        await foreach (var update in ClientFor(decision).GetStreamingResponseAsync(MessagesFor(decision, list, options), WithoutContext(options), cancellationToken))
             yield return update;
     }
 
@@ -91,6 +93,16 @@ public sealed class ModelRoutingChatClient : DelegatingChatClient
                     ? "The documents are confidential and the local model is unavailable; start Ollama and try again."
                     : "The local model is unavailable and the hosted model cannot be used."));
         return decision;
+    }
+
+    /// <summary>
+    /// Bulut modeline gidecek mesajlar: gizli belge çıkarıldıysa istem, yalnızca kalan parçalarla yeniden kurulur
+    /// (gizli metin hiçbir biçimde dışarı çıkmaz). Yerel yolda mesajlar olduğu gibi kalır.
+    /// </summary>
+    private IList<ChatMessage> MessagesFor(RoutingDecision d, IList<ChatMessage> original, ChatOptions? options)
+    {
+        if (d.Target != ModelTarget.Hosted || d.WithheldSources.Count == 0 || ChatRoutingContext.From(options) is not { } ctx) return original;
+        return PromptBuilder.Build(ctx.Question, _router.ForHosted(ctx.Chunks).Kept);
     }
 
     private IChatClient ClientFor(RoutingDecision d)

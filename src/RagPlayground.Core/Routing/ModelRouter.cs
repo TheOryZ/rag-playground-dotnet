@@ -1,12 +1,18 @@
 using RagPlayground.Core.Answering;
 using RagPlayground.Core.Models;
+using RagPlayground.Core.Retrieval;
 
 namespace RagPlayground.Core.Routing;
 
 /// <summary>
 /// Sohbet modelini seçen, yan etkisiz kural motoru (ADR-0003, kural 1-6; kural 7 ertelendi). Kurallar sırayla değerlendirilir,
 /// ilk eşleşen kazanır. Sıra güvenliği garanti eder: gizlilik sağlık kontrolünden ÖNCE gelir, bu yüzden yerel model
-/// çalışmasa bile gizli içerik dışarı çıkmaz. Kural 2 (embedding her zaman yerel) burada değil, embedding istemcisinin
+/// çalışmasa bile gizli içerik dışarı çıkmaz.
+/// Kural 1 iki durumludur: (a) en iyi eşleşen parça gizliyse (veya gizli bir parça onunla berabereyse) soru gizli içerikle ilgilidir,
+/// her şey yerelde kalır; (b) gizli parçalar yalnızca geride kalan dikkat dağıtıcıysa, kalan kurallar gizli olmayan parçalarla
+/// değerlendirilir; sonuç bulutsa gizli parçalar bağlamdan ÇIKARILIR (<see cref="RoutingDecision.WithheldSources"/>), sonuç yerelse
+/// yerel model hepsini görür. Bilinen sınır: gizli bir parça en iyiden biraz geride ama gerçekten gereken bilgiyse bulut onu görmez ve
+/// "bulamadım" der. Kural 2 (embedding her zaman yerel) burada değil, embedding istemcisinin
 /// kaydında uygulanır.
 /// Bilinen sınırlar: gizlilik yalnızca getirilen parçaların kategori/kaynağına bakar; sorunun kendisindeki kişisel veri
 /// algılanmaz. Dil tespiti <see cref="LanguageDetector"/> ile Türkçe/diğer ayrımıdır. Araç çağrısı henüz yok, bu yüzden
@@ -31,10 +37,31 @@ public sealed class ModelRouter
     public RoutingDecision Decide(RoutingRequest r)
     {
         // 1. Sensitivity (before health: confidential data never leaves, even if the local model is down)
-        if (r.Chunks.Any(c => IsConfidential(c.Chunk)))
-            return r.LocalHealthy
-                ? new RoutingDecision(ModelTarget.Local, "SENSITIVE_LOCAL")
-                : new RoutingDecision(ModelTarget.Local, "LOCAL_UNAVAILABLE_BLOCKED", Blocked: true);
+        var confidential = r.Chunks.Where(c => IsConfidential(c.Chunk)).ToList();
+        if (confidential.Count > 0)
+        {
+            var best = r.Chunks.Max(c => c.Score);
+            if (confidential.Any(c => c.Score >= best - 1e-9))
+                return r.LocalHealthy
+                    ? new RoutingDecision(ModelTarget.Local, "SENSITIVE_LOCAL")
+                    : new RoutingDecision(ModelTarget.Local, "LOCAL_UNAVAILABLE_BLOCKED", Blocked: true);
+
+            // Only trailing distractors are confidential: judge the rest on what the hosted model would see.
+            var decision = DecideRest(r with { Chunks = r.Chunks.Where(c => !IsConfidential(c.Chunk)).ToList() });
+            return decision.Target == ModelTarget.Hosted && !decision.Blocked
+                ? decision with { WithheldSources = ForHosted(r.Chunks).Withheld }
+                : decision;
+        }
+        return DecideRest(r);
+    }
+
+    /// <summary>Bulut modeline gidebilecek parçalar ve çıkarılan gizli belgeler (en iyi önce, benzersiz).</summary>
+    public (IReadOnlyList<RetrievedChunk> Kept, IReadOnlyList<string> Withheld) ForHosted(IReadOnlyList<RetrievedChunk> chunks) =>
+        (chunks.Where(c => !IsConfidential(c.Chunk)).ToList(),
+         chunks.Where(c => IsConfidential(c.Chunk)).Select(c => c.Chunk.SourcePath).Distinct(StringComparer.OrdinalIgnoreCase).ToList());
+
+    private RoutingDecision DecideRest(RoutingRequest r)
+    {
 
         // 3. Provider health and quota
         if (!r.LocalHealthy)

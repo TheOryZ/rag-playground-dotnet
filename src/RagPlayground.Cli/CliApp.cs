@@ -89,7 +89,8 @@ public static class CliApp
         }
         if (answer.Route is { } route)
         {
-            output.WriteLine($"[{route.Target.ToString().ToLowerInvariant()}: {route.ReasonCode}]");
+            var withheld = route.WithheldSources.Count == 0 ? "" : $", {route.WithheldSources.Count} confidential document{(route.WithheldSources.Count == 1 ? "" : "s")} withheld";
+            output.WriteLine($"[{route.Target.ToString().ToLowerInvariant()}: {route.ReasonCode}{withheld}]");
         }
         output.WriteLine();
     }

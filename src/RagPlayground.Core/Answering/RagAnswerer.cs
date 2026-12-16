@@ -52,6 +52,7 @@ public sealed class RagAnswerer(Retriever retriever, IChatClient chat, double so
         var sources = chunks
             .GroupBy(c => c.Chunk.SourcePath)
             .Where(g => g.Max(c => c.Score) >= best - _sourceScoreWindow - 1e-9)
+            .Where(g => route is null || !route.WithheldSources.Contains(g.Key, StringComparer.OrdinalIgnoreCase))   // never seen by the model
             .Select(g => g.Key)
             .ToList();   // GroupBy keeps first-appearance order, i.e. best match first
         return new Answer(text, sources, Grounded: true, language, route);
