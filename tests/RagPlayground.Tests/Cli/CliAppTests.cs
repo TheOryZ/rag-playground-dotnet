@@ -142,4 +142,25 @@ public sealed class CliAppTests : IDisposable
         Assert.Equal(0, code);
         Assert.Equal(new[] { "first question", "second question" }, _embedder.EmbeddedTexts);
     }
+
+    [Fact]
+    public async Task Ask_TurkishQuestion_PrintsTurkishLabelAndMessage()
+    {
+        StoreHit("hr/leave.md", 0.9);
+
+        await Run(["ask", "Yıllık", "izin", "kaç", "gün?"]);
+
+        var output = _out.ToString();
+        Assert.Contains("Kaynaklar:", output);
+        Assert.DoesNotContain("Sources:", output);
+    }
+
+    [Fact]
+    public async Task Ask_TurkishQuestion_NothingRelevant_PrintsTurkishMessage()
+    {
+        await Run(["ask", "Fransa'nın", "başkenti", "neresidir?"]);
+
+        Assert.Contains(RagPlayground.Core.Answering.Messages.Turkish.NotInDocuments, _out.ToString());
+        Assert.DoesNotContain("Kaynaklar:", _out.ToString());
+    }
 }

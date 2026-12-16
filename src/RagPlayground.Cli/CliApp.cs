@@ -84,7 +84,7 @@ public static class CliApp
         output.WriteLine(answer.Text);
         if (answer.Sources.Count > 0)
         {
-            output.WriteLine("Sources:");
+            output.WriteLine(Messages.For(answer.Language).SourcesLabel);
             foreach (var source in answer.Sources) output.WriteLine($"  - {source}");
         }
         output.WriteLine();

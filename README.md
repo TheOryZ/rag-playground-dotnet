@@ -22,8 +22,8 @@ Settings live in `src/RagPlayground.Cli/appsettings.json`; override with environ
 
 ## Known limitations
 - The small local model (3B) sometimes refuses or misreads questions that need reasoning over several cases, in English and in Turkish ([ADR-0003](docs/adr/0003-model-routing-rules.md)).
-- Turkish questions retrieve English documents thanks to the multilingual embedding model ([ADR-0004](docs/adr/0004-embedding-model-bge-m3.md)), but fixed messages (for example "I could not find this information in the documents.") are English only.
-- The "Sources" list shows every document given to the model, not only those the answer relies on.
+- Turkish questions retrieve English documents thanks to the multilingual embedding model ([ADR-0004](docs/adr/0004-embedding-model-bge-m3.md)). Fixed messages and labels follow the question's language (Turkish or English) using a small heuristic: a very short Turkish question without Turkish letters or typical words is treated as English.
+- "Sources" lists documents whose best chunk scores within 0.10 of the best chunk (`Answering:SourceScoreWindow`, measured in [docs/experiments/source-window.md](docs/experiments/source-window.md)). It is a relevance heuristic, not a citation by the model, and can still list a loosely related document.
 - Changing the embedding model requires a new database and re-ingestion.
 - Prompt-injection defences lower the risk but do not remove it.
 

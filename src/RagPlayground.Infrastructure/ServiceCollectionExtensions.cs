@@ -38,7 +38,8 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<IChunkStore>(),
             sp.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>(),
             retrieval));
-        services.AddSingleton(sp => new RagAnswerer(sp.GetRequiredService<Retriever>(), sp.GetRequiredService<IChatClient>()));
+        var sourceWindow = configuration.GetValue("Answering:SourceScoreWindow", 0.10);
+        services.AddSingleton(sp => new RagAnswerer(sp.GetRequiredService<Retriever>(), sp.GetRequiredService<IChatClient>(), sourceWindow));
         services.AddSingleton(sp => new IngestionService(
             sp.GetRequiredService<IChunkStore>(),
             sp.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>(),
