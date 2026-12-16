@@ -33,7 +33,12 @@ public class GeminiSmokeTests
     {
         using var chat = GeminiClients.CreateChatClient(GeminiTestKey.Options());
 
-        var response = await chat.GetResponseAsync("Reply with the single word OK.", new ChatOptions { Temperature = 0f });
+        ChatResponse? response = null;
+        for (var attempt = 1; response is null; attempt++)       // the free tier's per-minute limit can reject a call made right after other tests
+        {
+            try { response = await chat.GetResponseAsync("Reply with the single word OK.", new ChatOptions { Temperature = 0f }); }
+            catch (Exception) when (attempt < 3) { await Task.Delay(TimeSpan.FromSeconds(20)); }
+        }
 
         Assert.False(string.IsNullOrWhiteSpace(response.Text));
     }

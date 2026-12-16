@@ -88,7 +88,7 @@ public sealed class RetrievalEndToEndTests(RetrievalEndToEndFixture fixture, ITe
     public void Dataset_WasIngested()
     {
         output.WriteLine($"ingested: {fixture.Ingested}");
-        Assert.Equal(22, fixture.Ingested.Documents);
+        Assert.Equal(24, fixture.Ingested.Documents);   // 22 internal + 2 confidential (HR salary bands, disciplinary log)
         Assert.True(fixture.Ingested.Chunks >= 60);
     }
 

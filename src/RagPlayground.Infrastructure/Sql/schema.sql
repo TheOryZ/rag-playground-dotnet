@@ -12,7 +12,14 @@ BEGIN
         ChunkIndex  int           NOT NULL,
         Content     nvarchar(max) NOT NULL,
         ContentHash char(64)      NOT NULL,
+        Confidential bit          NOT NULL CONSTRAINT DF_Chunks_Confidential DEFAULT 0,
         Embedding   vector({{DIMENSIONS}}) NOT NULL,
         CONSTRAINT UQ_Chunks_Source_Index UNIQUE (SourcePath, ChunkIndex)
     );
 END
+
+-- Tables created before the confidentiality marker existed: add the column. Old rows count as NOT confidential until the
+-- documents are ingested again (a confidential document's chunks get a new hash, so they are stored again).
+IF COL_LENGTH(N'dbo.Chunks', N'Confidential') IS NULL
+    ALTER TABLE dbo.Chunks ADD Confidential bit NOT NULL CONSTRAINT DF_Chunks_Confidential DEFAULT 0;
+

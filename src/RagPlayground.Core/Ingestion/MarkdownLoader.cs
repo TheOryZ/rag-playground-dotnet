@@ -17,8 +17,8 @@ public static class MarkdownLoader
             {
                 var slash = relative.IndexOf('/');
                 var category = slash < 0 ? "" : relative[..slash];
-                var text = File.ReadAllText(Path.Combine(root, relative));
-                return new SourceDocument(relative, category, text);
+                var (body, confidential) = FrontMatter.Parse(File.ReadAllText(Path.Combine(root, relative)), relative);
+                return new SourceDocument(relative, category, body, confidential);
             })
             .ToList();
     }

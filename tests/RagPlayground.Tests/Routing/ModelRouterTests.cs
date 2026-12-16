@@ -108,6 +108,22 @@ public class ModelRouterTests
         Assert.Equal(ModelTarget.Local, d.Target);
     }
 
+    // ---- the confidentiality marker on the chunk itself (set from the document's front matter)
+    [Fact]
+    public void ChunkMarkedConfidential_RoutesLocal_EvenInAnOrdinaryCategoryAndSource() =>
+        Assert.Equal("SENSITIVE_LOCAL", _router.Decide(Request(chunks:
+            [new RetrievedChunk(new Chunk("operations/payroll.md", "operations", "H", 0, "t", "h", Confidential: true), 0.9)])).ReasonCode);
+
+    [Fact]
+    public void ChunkMarkedConfidential_BelowTheBest_IsWithheldFromHosted() =>
+        Assert.Equal(["operations/payroll.md"], _router.Decide(Request("Yakıt ek ücreti yüzde kaç?",
+            [Hit("customer/pricing.md", 0.8), new RetrievedChunk(new Chunk("operations/payroll.md", "operations", "H", 0, "t", "h", Confidential: true), 0.5)])).WithheldSources);
+
+    [Fact]
+    public void ForHosted_UsesTheChunkMarker() =>
+        Assert.Equal(["operations/payroll.md"],
+            _router.ForHosted([new RetrievedChunk(new Chunk("operations/payroll.md", "operations", "H", 0, "t", "h", Confidential: true), 0.5)]).Withheld);
+
     // ---- rule 3: provider health and quota
     [Fact]
     public void LocalDown_FallsBackToHosted() =>

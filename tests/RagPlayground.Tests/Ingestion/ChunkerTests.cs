@@ -190,4 +190,34 @@ public class ChunkerTests(ITestOutputHelper output)
             ? throw new DirectoryNotFoundException("data/kestrel-haul not found above the test binaries.")
             : Path.Combine(dir.FullName, "data", "kestrel-haul");
     }
+
+    [Fact]
+    public void Chunks_InheritTheConfidentialityOfTheDocument()
+    {
+        var doc = new SourceDocument("hr/salary.md", "hr", "# Salary\n\nText.", Confidential: true);
+
+        Assert.All(Chunker.Split(doc), c => Assert.True(c.Confidential));
+    }
+
+    [Fact]
+    public void Chunks_OfAnInternalDocument_AreNotConfidential() =>
+        Assert.All(Chunker.Split(new SourceDocument("hr/leave.md", "hr", "# Leave\n\nText.")), c => Assert.False(c.Confidential));
+
+    [Fact]
+    public void TheHash_ChangesWhenOnlyTheConfidentialityChanges_SoTheChunkIsStoredAgain()
+    {
+        var internalHash = Chunker.Split(new SourceDocument("a.md", "x", "# T\n\nSame text.")).Single().ContentHash;
+        var confidentialHash = Chunker.Split(new SourceDocument("a.md", "x", "# T\n\nSame text.", Confidential: true)).Single().ContentHash;
+
+        Assert.NotEqual(internalHash, confidentialHash);
+    }
+
+    [Fact]
+    public void TheHash_OfAnInternalChunk_IsUnchangedFromBefore_SoExistingRowsAreNotEmbeddedAgain()
+    {
+        var chunk = Chunker.Split(new SourceDocument("a.md", "x", "# T\n\nSame text.")).Single();
+        var expected = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("T\nSame text.")));
+
+        Assert.Equal(expected, chunk.ContentHash);
+    }
 }

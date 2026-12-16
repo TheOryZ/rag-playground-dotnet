@@ -154,4 +154,27 @@ public sealed class SqlServerChunkStoreTests : IAsyncLifetime
 
         Assert.Equal(evil, Assert.Single(results).Chunk);
     }
+
+    [Fact]
+    public async Task ConfidentialFlag_RoundTrips_ThroughUpsertAndSearch()
+    {
+        await _store.UpsertAsync(MakeChunk("hr/salary.md", 0, "secret") with { Confidential = true }, Vec((0, 1f)), default);
+        await _store.UpsertAsync(MakeChunk("hr/leave.md", 0, "public"), Vec((1, 1f)), default);
+
+        var results = await _store.SearchAsync(Vec((0, 1f)), topK: 2, default);
+
+        Assert.True(results.Single(r => r.Chunk.Content == "secret").Chunk.Confidential);
+        Assert.False(results.Single(r => r.Chunk.Content == "public").Chunk.Confidential);
+    }
+
+    [Fact]
+    public async Task Upsert_CanChangeTheConfidentialFlag_OfAnExistingChunk()
+    {
+        await _store.UpsertAsync(MakeChunk("hr/a.md", 0, "text", "h1"), Vec((0, 1f)), default);
+        await _store.UpsertAsync(MakeChunk("hr/a.md", 0, "text", "h2") with { Confidential = true }, Vec((0, 1f)), default);
+
+        var results = await _store.SearchAsync(Vec((0, 1f)), topK: 1, default);
+
+        Assert.True(Assert.Single(results).Chunk.Confidential);
+    }
 }

@@ -76,11 +76,11 @@ public sealed class SqlServerChunkStore(string connectionString, int embeddingDi
         await using var cmd = new SqlCommand(
             """
             UPDATE dbo.Chunks
-               SET Category = @c, Heading = @heading, Content = @content, ContentHash = @h, Embedding = @e
+               SET Category = @c, Heading = @heading, Content = @content, ContentHash = @h, Confidential = @conf, Embedding = @e
              WHERE SourcePath = @p AND ChunkIndex = @i;
             IF @@ROWCOUNT = 0
-                INSERT INTO dbo.Chunks (SourcePath, Category, Heading, ChunkIndex, Content, ContentHash, Embedding)
-                VALUES (@p, @c, @heading, @i, @content, @h, @e);
+                INSERT INTO dbo.Chunks (SourcePath, Category, Heading, ChunkIndex, Content, ContentHash, Confidential, Embedding)
+                VALUES (@p, @c, @heading, @i, @content, @h, @conf, @e);
             """, conn);
         cmd.Parameters.AddWithValue("@p", chunk.SourcePath);
         cmd.Parameters.AddWithValue("@c", chunk.Category);
@@ -88,6 +88,7 @@ public sealed class SqlServerChunkStore(string connectionString, int embeddingDi
         cmd.Parameters.AddWithValue("@i", chunk.Index);
         cmd.Parameters.AddWithValue("@content", chunk.Content);
         cmd.Parameters.Add("@h", SqlDbType.Char, 64).Value = chunk.ContentHash;
+        cmd.Parameters.Add("@conf", SqlDbType.Bit).Value = chunk.Confidential;
         cmd.Parameters.Add(VectorParameter("@e", embedding));
         await cmd.ExecuteNonQueryAsync(ct);
     }
@@ -111,7 +112,7 @@ public sealed class SqlServerChunkStore(string connectionString, int embeddingDi
         await using var conn = await OpenAsync(ct);
         await using var cmd = new SqlCommand(
             """
-            SELECT TOP (@k) SourcePath, Category, Heading, ChunkIndex, Content, ContentHash,
+            SELECT TOP (@k) SourcePath, Category, Heading, ChunkIndex, Content, ContentHash, Confidential,
                    VECTOR_DISTANCE('cosine', Embedding, @q) AS Distance
               FROM dbo.Chunks
              ORDER BY Distance
@@ -125,8 +126,8 @@ public sealed class SqlServerChunkStore(string connectionString, int embeddingDi
         {
             var chunk = new Chunk(
                 reader.GetString(0), reader.GetString(1), reader.GetString(2),
-                reader.GetInt32(3), reader.GetString(4), reader.GetString(5).TrimEnd());
-            results.Add(new RetrievedChunk(chunk, 1.0 - reader.GetDouble(6)));
+                reader.GetInt32(3), reader.GetString(4), reader.GetString(5).TrimEnd(), reader.GetBoolean(6));
+            results.Add(new RetrievedChunk(chunk, 1.0 - reader.GetDouble(7)));
         }
         return results;
     }

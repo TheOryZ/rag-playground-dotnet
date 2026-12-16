@@ -63,8 +63,11 @@ public static partial class Chunker
     private static Chunk MakeChunk(SourceDocument doc, string heading, int index, string content)
     {
         var text = string.IsNullOrEmpty(heading) ? content : $"{heading}\n{content}";
-        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
-        return new Chunk(doc.RelativePath, doc.Category, heading, index, content, hash);
+        // The marker is part of the hash, so changing only a document's confidentiality stores its chunks again.
+        // Internal chunks hash exactly as before, so existing rows are not embedded again.
+        var hashed = doc.Confidential ? text + "\n\u0001confidential" : text;
+        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(hashed)));
+        return new Chunk(doc.RelativePath, doc.Category, heading, index, content, hash, doc.Confidential);
     }
 
     [GeneratedRegex(@"^(#{1,6})\s+(.+?)\s*#*\s*$")]

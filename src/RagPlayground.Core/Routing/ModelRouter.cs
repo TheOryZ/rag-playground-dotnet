@@ -8,6 +8,8 @@ namespace RagPlayground.Core.Routing;
 /// Sohbet modelini seçen, yan etkisiz kural motoru (ADR-0003, kural 1-6; kural 7 ertelendi). Kurallar sırayla değerlendirilir,
 /// ilk eşleşen kazanır. Sıra güvenliği garanti eder: gizlilik sağlık kontrolünden ÖNCE gelir, bu yüzden yerel model
 /// çalışmasa bile gizli içerik dışarı çıkmaz.
+/// Bir parça gizlidir: belgesinin üst bilgisinde <c>confidentiality: confidential</c> yazıyorsa (asıl yol), ya da kategorisi/kaynağı
+/// yapılandırma listelerindeyse (ek güvenlik ağı).
 /// Kural 1 iki durumludur: (a) en iyi eşleşen parça gizliyse (veya gizli bir parça onunla berabereyse) soru gizli içerikle ilgilidir,
 /// her şey yerelde kalır; (b) gizli parçalar yalnızca geride kalan dikkat dağıtıcıysa, kalan kurallar gizli olmayan parçalarla
 /// değerlendirilir; sonuç bulutsa gizli parçalar bağlamdan ÇIKARILIR (<see cref="RoutingDecision.WithheldSources"/>), sonuç yerelse
@@ -92,7 +94,7 @@ public sealed class ModelRouter
     }
 
     private bool IsConfidential(Chunk c) =>
-        _categories.Contains(Normalize(c.Category)) || _sources.Contains(Normalize(c.SourcePath));
+        c.Confidential || _categories.Contains(Normalize(c.Category)) || _sources.Contains(Normalize(c.SourcePath));
 
     private static string Normalize(string s) => s.Trim().Replace('\\', '/');
 }

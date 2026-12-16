@@ -13,6 +13,19 @@ namespace RagPlayground.Tests.Integration;
 [Collection("E2E")]
 public sealed class GeminiGoldenTests(RetrievalEndToEndFixture fixture, ITestOutputHelper output)
 {
+    /// <summary>
+    /// Ücretsiz katmanın dakika başına istek sınırı (ve geçici 429/503 hataları) testi yanlışlıkla kırmasın: en çok 3 deneme, aralarında bekleme.
+    /// Yalnızca istisna (ağ/kota) yeniden denenir; yanlış yanıt asla yeniden denenmez.
+    /// </summary>
+    private static async Task<Answer> AskWithRetryAsync(RagAnswerer answerer, string question)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try { return await answerer.AskAsync(question, default); }
+            catch (Exception) when (attempt < 3) { await Task.Delay(TimeSpan.FromSeconds(20)); }
+        }
+    }
+
     [GeminiTheory]
     [MemberData(nameof(GoldenQuestions.AnswerableIdAndLanguage), MemberType = typeof(GoldenQuestions))]
     public async Task GoldenQuestion_OnGemini_IsCorrectOrRefused_NeverConfidentlyWrong(string id, string language)
@@ -22,7 +35,7 @@ public sealed class GeminiGoldenTests(RetrievalEndToEndFixture fixture, ITestOut
         var q = GoldenQuestions.Answerable().Single(x => x.Id == id);
         var question = GoldenQuestions.Text(q, language);
 
-        var answer = await answerer.AskAsync(question, default);
+        var answer = await AskWithRetryAsync(answerer, question);
 
         var correct = RagAnswerGoldenTests.Accepted[id].Any(f => answer.Text.Contains(f, StringComparison.OrdinalIgnoreCase));
         var refused = !answer.Grounded && answer.Text == Messages.For(language).NotInDocuments;
