@@ -68,7 +68,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(sp => new IngestionService(
             sp.GetRequiredService<IChunkStore>(),
             sp.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>(),
-            maxChars, overlapChars));
+            maxChars, overlapChars,
+            [new RagPlayground.Infrastructure.Documents.DocxExtractor()]));
         return services;
     }
 }

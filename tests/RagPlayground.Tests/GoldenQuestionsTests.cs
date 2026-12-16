@@ -20,7 +20,7 @@ public class GoldenQuestionsTests
     [Fact]
     public void EveryAnswerableQuestion_PointsToAnExistingDocumentThatContainsTheExpectedFact()
     {
-        var docs = MarkdownLoader.LoadDirectory(Path.Combine(RepoRoot(), "data", "kestrel-haul"))
+        var docs = DocumentLoader.LoadDirectory(Path.Combine(RepoRoot(), "data", "kestrel-haul"))
             .ToDictionary(d => d.RelativePath, d => d.Text);
 
         foreach (var q in Load().GetProperty("answerable").EnumerateArray())

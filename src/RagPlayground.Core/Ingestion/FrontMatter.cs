@@ -16,6 +16,17 @@ public static class FrontMatter
 {
     public const string Key = "confidentiality";
 
+    /// <summary>
+    /// Yan dosya (<c>x.docx.meta</c>) için: içerik MUTLAKA <c>---</c> bloğuyla başlamalıdır. Blok olmayan bir yan dosya
+    /// ("confidentiality: confidential" tek başına) <see cref="Parse"/> ile sessizce "gizli değil" sayılırdı; burada hata verir.
+    /// </summary>
+    public static bool ParseSidecar(string text, string path)
+    {
+        if (text.Split('\n')[0].TrimEnd('\r').Trim() != "---")
+            throw new InvalidOperationException($"{path}: a marker file must start with a '---' block, for example:\n---\nconfidentiality: confidential\n---");
+        return Parse(text, path).Confidential;
+    }
+
     public static (string Body, bool Confidential) Parse(string text, string path)
     {
         var lines = text.Split('\n');

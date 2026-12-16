@@ -4,7 +4,7 @@ using RagPlayground.Core.Retrieval;
 
 namespace RagPlayground.Core.Ingestion;
 
-/// <param name="Documents">Bulunan markdown dosyaları.</param>
+/// <param name="Documents">Bulunan belgeler (markdown ve çıkarıcısı olan türler, örneğin Word).</param>
 /// <param name="Chunks">Belgelerin oluşturduğu parçalar (yeni ve değişmemiş).</param>
 /// <param name="Skipped">Aynı içerikle zaten kayıtlı olan, bu yüzden yeniden embedding üretilmeyen parçalar.</param>
 public sealed record IngestionResult(int Documents, int Chunks, int Skipped);
@@ -19,11 +19,12 @@ public sealed class IngestionService(
     IChunkStore store,
     IEmbeddingGenerator<string, Embedding<float>> embedder,
     int maxChars = 800,
-    int overlapChars = 100)
+    int overlapChars = 100,
+    IReadOnlyList<IDocumentExtractor>? extractors = null)
 {
     public async Task<IngestionResult> IngestAsync(string root, CancellationToken ct)
     {
-        var documents = MarkdownLoader.LoadDirectory(root);
+        var documents = DocumentLoader.LoadDirectory(root, extractors);
         int totalChunks = 0, skipped = 0;
 
         foreach (var document in documents)

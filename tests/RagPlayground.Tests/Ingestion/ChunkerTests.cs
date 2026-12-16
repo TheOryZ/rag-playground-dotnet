@@ -147,7 +147,7 @@ public class ChunkerTests(ITestOutputHelper output)
     public void Split_RealDataset_AllChunksWithinLimit_AndEveryDocumentProducesChunks()
     {
         var root = FindDatasetRoot();
-        var docs = MarkdownLoader.LoadDirectory(root);
+        var docs = DocumentLoader.LoadDirectory(root);
         var all = docs.SelectMany(d => Chunker.Split(d)).ToList();
 
         output.WriteLine($"documents={docs.Count} chunks={all.Count} max={all.Max(c => c.Content.Length)} " +
@@ -160,7 +160,7 @@ public class ChunkerTests(ITestOutputHelper output)
     [Fact]
     public void Split_RealDataset_LongDocuments_ProduceOverlappingChunks()
     {
-        var docs = MarkdownLoader.LoadDirectory(FindDatasetRoot());
+        var docs = DocumentLoader.LoadDirectory(FindDatasetRoot());
         var overlapping = new List<string>();
 
         foreach (var doc in docs)
