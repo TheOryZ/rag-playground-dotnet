@@ -5,13 +5,13 @@ public sealed record Messages(string EmptyQuestion, string NotInDocuments, strin
 {
     public static readonly Messages English = new(
         "Please enter a question.",
-        "I could not find this information in the documents.",
+        "I could not find any information about this question in the documents.",
         "The model returned an empty answer. Please try again.",
         "Sources:");
 
     public static readonly Messages Turkish = new(
         "Lütfen bir soru yazın.",
-        "Bu bilgiyi belgelerde bulamadım.",
+        "Bu soruyla ilgili belgelerde bilgi bulamadım.",
         "Model boş bir yanıt döndürdü. Lütfen tekrar deneyin.",
         "Kaynaklar:");
 

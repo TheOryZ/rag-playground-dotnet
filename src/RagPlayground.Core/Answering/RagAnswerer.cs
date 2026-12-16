@@ -21,7 +21,7 @@ public sealed record Answer(string Text, IReadOnlyList<string> Sources, bool Gro
 public sealed class RagAnswerer(Retriever retriever, IChatClient chat, double sourceScoreWindow = 0.10)
 {
     public const string EmptyQuestionMessage = "Please enter a question.";
-    public const string NotInDocumentsMessage = "I could not find this information in the documents.";
+    public static readonly string NotInDocumentsMessage = Messages.English.NotInDocuments;
     public const string EmptyAnswerMessage = "The model returned an empty answer. Please try again.";
 
     private readonly double _sourceScoreWindow = sourceScoreWindow >= 0
