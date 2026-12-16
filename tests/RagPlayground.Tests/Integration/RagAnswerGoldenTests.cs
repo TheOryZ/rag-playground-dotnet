@@ -15,7 +15,7 @@ namespace RagPlayground.Tests.Integration;
 public sealed class RagAnswerGoldenTests(RetrievalEndToEndFixture fixture, ITestOutputHelper output)
 {
     /// <summary>Kabul edilen doğru yanıt biçimleri (İngilizce ve Türkçe yazım).</summary>
-    private static readonly Dictionary<string, string[]> Accepted = new()
+    internal static readonly Dictionary<string, string[]> Accepted = new()
     {
         ["leave-5y"] = ["24"],
         ["fuel"] = ["7.5", "7,5"],

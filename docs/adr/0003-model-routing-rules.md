@@ -65,3 +65,7 @@ A manual test showed a confident wrong answer in Turkish ("5 yıllık hizmetten 
 - Even with temperature 0 repeated runs can differ slightly (GPU), so each prompt was measured 2-3 times. 16 questions and 2-3 runs are a small sample, not proof.
 - Correct answers stay at 9 of 16 locally. Raising that is the job of routing (rule 6, complexity) to a stronger model; local-only improvements were out of scope (decision: no larger local model).
 
+### Would Turkish documents help? (2026-12-16, `docs/experiments/turkish-documents.md`)
+
+Same 8 Turkish questions, 3 runs each, llama3.2:3b: **English documents 12 of 24 correct, 12 refused, 0 wrong; Turkish documents 18 of 24 correct, 6 refused, 0 wrong.** Fuel surcharge and parcel weight, which failed on English documents, were answered correctly. Leave after 5 years (a range question) and daily rest were refused in both setups, so those are model limits, not language. Caveats: only the 8 answer documents were translated (by Claude, not reviewed by a native speaker), 14 distractor documents stayed English, the questions were written by the same author as the translations (shared wording makes matching easier), and 8 questions are a small sample.
+
