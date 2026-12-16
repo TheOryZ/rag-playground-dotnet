@@ -20,10 +20,10 @@ namespace RagPlayground.Tests.Evaluation;
 /// </summary>
 public class TurkishDocumentsExperiment(ITestOutputHelper output)
 {
-    private const string Server = @"Server=localhost\SQL2025;Integrated Security=True;TrustServerCertificate=True;Database=";
+    internal const string Server = @"Server=localhost\SQL2025;Integrated Security=True;TrustServerCertificate=True;Database=";
     private const int Runs = 3;
 
-    private static async Task DropAsync(string database)
+    internal static async Task DropAsync(string database)
     {
         SqlConnection.ClearAllPools();
         await using var conn = new SqlConnection(Server + "master");
@@ -40,7 +40,7 @@ public class TurkishDocumentsExperiment(ITestOutputHelper output)
         await cmd.ExecuteNonQueryAsync();
     }
 
-    private static string MergedFolder(string repo)
+    internal static string MergedFolder(string repo)
     {
         var target = Path.Combine(Path.GetTempPath(), "rag-tr-docs-" + Guid.NewGuid().ToString("N"));
         var english = Path.Combine(repo, "data", "kestrel-haul");
