@@ -20,13 +20,13 @@ public static class ServiceCollectionExtensions
         var ollama = new OllamaOptions(
             configuration["Ollama:BaseUrl"] ?? "http://127.0.0.1:11434",
             configuration["Ollama:ChatModel"] ?? "llama3.2:3b",
-            configuration["Ollama:EmbeddingModel"] ?? "nomic-embed-text",
-            configuration.GetValue("Ollama:EmbeddingDimensions", 768));
+            configuration["Ollama:EmbeddingModel"] ?? "bge-m3",
+            configuration.GetValue("Ollama:EmbeddingDimensions", 1024));
         var connectionString = configuration["Database:ConnectionString"]
             ?? throw new InvalidOperationException("Database:ConnectionString is not configured.");
         var retrieval = new RetrievalOptions(
             configuration.GetValue("Retrieval:TopK", 4),
-            configuration.GetValue("Retrieval:MinScore", 0.55));
+            configuration.GetValue("Retrieval:MinScore", 0.45));
         var maxChars = configuration.GetValue("Chunking:MaxChars", 800);
         var overlapChars = configuration.GetValue("Chunking:OverlapChars", 100);
 

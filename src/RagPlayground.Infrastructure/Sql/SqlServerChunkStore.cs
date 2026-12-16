@@ -44,8 +44,17 @@ public sealed class SqlServerChunkStore(string connectionString, int embeddingDi
     {
         await EnsureDatabaseAsync(connectionString, ct);
         await using var conn = await OpenAsync(ct);
-        await using var cmd = new SqlCommand(ReadSchemaScript(), conn);
-        await cmd.ExecuteNonQueryAsync(ct);
+        await using (var cmd = new SqlCommand(ReadSchemaScript(), conn))
+            await cmd.ExecuteNonQueryAsync(ct);
+
+        // A table created for another embedding model cannot take these vectors: say so clearly, early.
+        await using var check = new SqlCommand(
+            "SELECT vector_dimensions FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.Chunks') AND name = N'Embedding'", conn);
+        var existing = Convert.ToInt32(await check.ExecuteScalarAsync(ct));
+        if (existing != EmbeddingDimensions)
+            throw new InvalidOperationException(
+                $"The database column holds {existing}-dimension vectors, but the configured embedding model produces {EmbeddingDimensions}. " +
+                "Use a new database (or drop the old one) and re-ingest the documents.");
     }
 
     public async Task<bool> ExistsAsync(string sourcePath, int chunkIndex, string contentHash, CancellationToken ct)

@@ -19,9 +19,9 @@ public sealed class RetrievalEndToEndFixture : IAsyncLifetime
         Environment.GetEnvironmentVariable("RAG_E2E_SQL")
         ?? @"Server=localhost\SQL2025;Database=RagPlayground_E2E;Integrated Security=True;TrustServerCertificate=True";
 
-    public static readonly OllamaOptions Ollama = new("http://127.0.0.1:11434", "llama3.2:3b", "nomic-embed-text");
+    public static readonly OllamaOptions Ollama = new("http://127.0.0.1:11434", "llama3.2:3b", "bge-m3", 1024);
 
-    public SqlServerChunkStore Store { get; } = new(ConnectionString);
+    public SqlServerChunkStore Store { get; } = new(ConnectionString, Ollama.EmbeddingDimensions);
     public IEmbeddingGenerator<string, Embedding<float>> Embedder { get; } = OllamaClients.CreateEmbeddingGenerator(Ollama);
     public IngestionResult Ingested { get; private set; } = new(0, 0, 0);
 
@@ -139,18 +139,31 @@ public sealed class RetrievalEndToEndTests(RetrievalEndToEndFixture fixture, ITe
         Assert.Empty(results);
     }
 
-    /// <summary>Observation only: does the English embedding model find English documents from Turkish questions?</summary>
     [Theory]
-    [InlineData("Beş yıllık bir çalışanın yıllık izni kaç gün?", "hr/annual-leave-policy.md")]
-    [InlineData("Yakıt ek ücreti yüzde kaç?", "customer/pricing-and-surcharges.md")]
-    [InlineData("Gümrük belgeleri sınıra kaç saat önce ulaşmalı?", "compliance/customs-clearance-guide.md")]
-    public async Task TurkishQuestion_ScoresAreRecorded(string question, string expectedSource)
+    [MemberData(nameof(GoldenAnswerable))]
+    public async Task GoldenQuestion_DefaultRetriever_FindsTheExpectedDocument_InBothLanguages(string id, string language)
     {
-        var results = await NoThreshold.RetrieveAsync(question, default);
+        var q = GoldenQuestions.Answerable().Single(i => i.Id == id);
+        var text = GoldenQuestions.Text(q, language);
 
-        output.WriteLine($"TR Q: {question}  (expected {expectedSource})");
-        foreach (var r in results)
-            output.WriteLine($"   {r.Score:F3}  {r.Chunk.SourcePath}  [{r.Chunk.Heading}]");
-        Assert.NotEmpty(results);
+        var results = await new Retriever(fixture.Store, fixture.Embedder).RetrieveAsync(text, default);
+
+        output.WriteLine($"[{language}] {text}");
+        foreach (var r in results) output.WriteLine($"   {r.Score:F3}  {r.Chunk.SourcePath}");
+        Assert.Contains(results, r => r.Chunk.SourcePath == q.ExpectedSource);
     }
+
+    [Theory]
+    [MemberData(nameof(GoldenUnrelated))]
+    public async Task GoldenUnrelatedQuestion_DefaultRetriever_ReturnsNothing_InBothLanguages(string id, string language)
+    {
+        var q = GoldenQuestions.Unrelated().Single(i => i.Id == id);
+
+        var results = await new Retriever(fixture.Store, fixture.Embedder).RetrieveAsync(GoldenQuestions.Text(q, language), default);
+
+        Assert.Empty(results);
+    }
+
+    public static TheoryData<string, string> GoldenAnswerable => GoldenQuestions.AnswerableIdAndLanguage();
+    public static TheoryData<string, string> GoldenUnrelated => GoldenQuestions.UnrelatedIdAndLanguage();
 }

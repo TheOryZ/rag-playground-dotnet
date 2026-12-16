@@ -47,3 +47,6 @@ Same 22 documents, 8 answerable and 3 unrelated questions, exact cosine search, 
 
 **Consequence for rule 5:** with a multilingual embedding model, language no longer needs a rule of its own for retrieval. It would only matter for answer quality of the chat model, which still has to be measured.
 
+### After switching to bge-m3 (ADR-0004): first look at Turkish answers from the local chat model
+Retrieval now finds the right document for Turkish questions. In an informal CLI run (one run, not a systematic measurement) llama3.2:3b answered 2 of 4 Turkish answerable questions correctly and in Turkish (customs lead time, TMS recovery objective) and refused the other 2 (fuel surcharge, maximum parcel weight) although the right chunks were retrieved. The fixed refusal message is always English. Whether Turkish questions should go to a stronger chat model (rule 5) is therefore still open and must be measured with the Q2 evaluation set.
+

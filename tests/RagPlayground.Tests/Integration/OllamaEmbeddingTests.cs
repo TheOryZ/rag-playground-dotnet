@@ -8,7 +8,6 @@ namespace RagPlayground.Tests.Integration;
 [Trait("Category", "Integration")]
 public class OllamaEmbeddingTests(ITestOutputHelper output)
 {
-    private static readonly OllamaOptions Options = new("http://127.0.0.1:11434", "llama3.2:3b", "nomic-embed-text");
 
     private static double Cosine(ReadOnlyMemory<float> a, ReadOnlyMemory<float> b)
     {
@@ -22,9 +21,12 @@ public class OllamaEmbeddingTests(ITestOutputHelper output)
         return dot / (Math.Sqrt(na) * Math.Sqrt(nb));
     }
 
-    [Fact]
-    public async Task Embeddings_Have768Dimensions_AndRelatedTextsAreCloser()
+    [Theory]
+    [InlineData("nomic-embed-text", 768)]
+    [InlineData("bge-m3", 1024)]
+    public async Task Embeddings_HaveTheConfiguredSize_AndRelatedTextsAreCloser(string model, int dimensions)
     {
+        var Options = new OllamaOptions("http://127.0.0.1:11434", "llama3.2:3b", model, dimensions);
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
         await OllamaPreflight.CheckAsync(Options, http, default);   // clear failure message if Ollama is not ready
 
@@ -37,9 +39,9 @@ public class OllamaEmbeddingTests(ITestOutputHelper output)
         });
 
         var (question, related, unrelated) = (result[0].Vector, result[1].Vector, result[2].Vector);
-        output.WriteLine($"dims={question.Length} related={Cosine(question, related):F3} unrelated={Cosine(question, unrelated):F3}");
+        output.WriteLine($"{model} dims={question.Length} related={Cosine(question, related):F3} unrelated={Cosine(question, unrelated):F3}");
 
-        Assert.Equal(768, question.Length);
+        Assert.Equal(dimensions, question.Length);
         Assert.True(Cosine(question, related) > Cosine(question, unrelated));
     }
 }

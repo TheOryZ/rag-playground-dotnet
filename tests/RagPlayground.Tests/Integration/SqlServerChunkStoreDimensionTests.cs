@@ -46,6 +46,18 @@ public sealed class SqlServerChunkStoreDimensionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task EnsureSchema_WhenTheExistingColumnHasAnotherSize_ThrowsAClearError()
+    {
+        var oldConfiguration = new SqlServerChunkStore(ConnectionString, embeddingDimensions: 768);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => oldConfiguration.EnsureSchemaAsync(default));
+
+        Assert.Contains("1024", ex.Message);   // what the database has
+        Assert.Contains("768", ex.Message);    // what the configuration expects
+        Assert.Contains("re-ingest", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task VectorOfAnotherSize_IsRejectedWithTheConfiguredNumber()
     {
         var ex = await Assert.ThrowsAsync<ArgumentException>(() => _store.UpsertAsync(Chunk(), new float[768], default));
