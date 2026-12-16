@@ -7,7 +7,7 @@ using Xunit.Abstractions;
 
 namespace RagPlayground.Tests.Integration;
 
-/// <summary>Real retrieval plus the real local chat model (llama3.2:3b through Ollama).</summary>
+/// <summary>Gerçek geri getirme ve gerçek yerel sohbet modeli (Ollama üzerinden llama3.2:3b).</summary>
 [Trait("Category", "Integration")]
 [Collection("E2E")]
 public sealed class RagAnswerEndToEndTests(RetrievalEndToEndFixture fixture, ITestOutputHelper output)
@@ -28,9 +28,9 @@ public sealed class RagAnswerEndToEndTests(RetrievalEndToEndFixture fixture, ITe
     };
 
     /// <summary>
-    /// Questions the 3B local model currently gets wrong or refuses (first run: "28 days" for the 3-7 years bracket,
-    /// "not in documents" for the parcel weight). They are a known limitation of the small model and the reason for
-    /// routing complex questions to a stronger model. The property we do require: never a confident wrong answer.
+    /// 3B yerel modelin şu anda yanlış yanıtladığı veya reddettiği sorular (ilk çalıştırmada: 3-7 yıl dilimi için "28 gün",
+    /// paket ağırlığı için "belgelerde yok"). Bunlar küçük modelin bilinen bir sınırıdır ve karmaşık soruları daha güçlü bir
+    /// modele yönlendirmenin nedenidir. Zorunlu tuttuğumuz özellik: asla kendinden emin yanlış yanıt vermemek.
     /// </summary>
     public static TheoryData<string, string, string[]> Hard => new()
     {

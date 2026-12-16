@@ -4,16 +4,16 @@ using RagPlayground.Core.Retrieval;
 
 namespace RagPlayground.Core.Ingestion;
 
-/// <param name="Documents">Markdown files found.</param>
-/// <param name="Chunks">Chunks the documents consist of (new and unchanged).</param>
-/// <param name="Skipped">Chunks that were already stored with the same content, so they were not embedded again.</param>
+/// <param name="Documents">Bulunan markdown dosyaları.</param>
+/// <param name="Chunks">Belgelerin oluşturduğu parçalar (yeni ve değişmemiş).</param>
+/// <param name="Skipped">Aynı içerikle zaten kayıtlı olan, bu yüzden yeniden embedding üretilmeyen parçalar.</param>
 public sealed record IngestionResult(int Documents, int Chunks, int Skipped);
 
 /// <summary>
-/// Load documents, split them into chunks, embed what changed and store it.
-/// A chunk is identified by (source, index) and compared by its content hash, so running the ingestion again
-/// only embeds new or modified chunks. Chunks left over from a document that got shorter are removed.
-/// Known limit: documents that were deleted from disk are not removed from the store.
+/// Belgeleri yükler, parçalara böler, değişenleri embedding'e çevirir ve saklar.
+/// Bir parça (kaynak, sıra) ile tanımlanır ve içerik özetiyle (hash) karşılaştırılır; yüklemeyi tekrar çalıştırmak
+/// yalnızca yeni veya değişen parçaları embedding'e çevirir. Kısalan bir belgeden artakalan parçalar silinir.
+/// Bilinen sınır: diskten silinen belgeler depodan silinmez.
 /// </summary>
 public sealed class IngestionService(
     IChunkStore store,

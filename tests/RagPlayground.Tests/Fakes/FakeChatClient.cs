@@ -2,7 +2,7 @@ using Microsoft.Extensions.AI;
 
 namespace RagPlayground.Tests.Fakes;
 
-/// <summary>Chat client that returns a fixed reply and records what it was asked.</summary>
+/// <summary>Sabit bir yanıt döndüren ve kendisine sorulanı kaydeden sohbet istemcisi.</summary>
 public sealed class FakeChatClient(string reply = "fake answer") : IChatClient
 {
     public int Calls { get; private set; }

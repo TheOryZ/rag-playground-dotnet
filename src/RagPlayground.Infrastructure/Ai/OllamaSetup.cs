@@ -3,13 +3,13 @@ using System.Text.Json;
 
 namespace RagPlayground.Infrastructure.Ai;
 
-/// <summary>Connection and model settings for a local Ollama server.</summary>
-/// <param name="EmbeddingDimensions">Vector size of the embedding model; the database column must be created with the same size.</param>
+/// <summary>Yerel bir Ollama sunucusunun bağlantı ve model ayarları.</summary>
+/// <param name="EmbeddingDimensions">Embedding modelinin vektör boyutu; veritabanı sütunu aynı boyutla oluşturulmalıdır.</param>
 public sealed record OllamaOptions(string BaseUrl, string ChatModel, string EmbeddingModel, int EmbeddingDimensions = 768);
 
 /// <summary>
-/// Startup checks that turn common Ollama misconfigurations into a clear error message
-/// instead of a failure deep inside the pipeline.
+/// Yaygın Ollama yanlış yapılandırmalarını, hattın derinlerinde bir hata yerine
+/// anlaşılır bir hata mesajına çeviren başlangıç kontrolleri.
 /// </summary>
 public static class OllamaPreflight
 {

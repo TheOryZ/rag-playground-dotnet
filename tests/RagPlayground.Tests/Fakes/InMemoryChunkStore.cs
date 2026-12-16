@@ -27,7 +27,7 @@ public sealed class InMemoryChunkStore : IChunkStore
         return Task.CompletedTask;
     }
 
-    /// <summary>What <see cref="SearchAsync"/> returns (already ordered best first, like the real store).</summary>
+    /// <summary><see cref="SearchAsync"/>'in döndürdüğü sonuç (gerçek depo gibi en iyi önce sıralı varsayılır).</summary>
     public List<RetrievedChunk> SearchResults { get; } = [];
     public float[]? LastQuery { get; private set; }
     public int? LastTopK { get; private set; }

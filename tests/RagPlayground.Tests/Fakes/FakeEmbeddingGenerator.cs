@@ -2,13 +2,13 @@ using Microsoft.Extensions.AI;
 
 namespace RagPlayground.Tests.Fakes;
 
-/// <summary>Deterministic embedding generator that records every text it is asked to embed.</summary>
+/// <summary>Embedding'e çevirmesi istenen her metni kaydeden, deterministik embedding üreticisi.</summary>
 public sealed class FakeEmbeddingGenerator : IEmbeddingGenerator<string, Embedding<float>>
 {
     public List<string> EmbeddedTexts { get; } = [];
     public int Calls { get; private set; }
 
-    /// <summary>When set, the generator returns this many embeddings regardless of the input count.</summary>
+    /// <summary>Ayarlanırsa, girdi sayısından bağımsız olarak bu kadar embedding döndürür.</summary>
     public int? ForcedResultCount { get; set; }
 
     public Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(

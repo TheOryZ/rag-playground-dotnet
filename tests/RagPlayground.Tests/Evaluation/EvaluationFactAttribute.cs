@@ -1,6 +1,6 @@
 namespace RagPlayground.Tests.Evaluation;
 
-/// <summary>An experiment, not a regression test: skipped unless RAG_RUN_EVAL=1 (it is slow and needs extra models).</summary>
+/// <summary>Bir deney, regresyon testi değil: RAG_RUN_EVAL=1 ayarlanmadıkça atlanır (yavaştır ve ek modeller gerektirir).</summary>
 public sealed class EvaluationFactAttribute : FactAttribute
 {
     public EvaluationFactAttribute()

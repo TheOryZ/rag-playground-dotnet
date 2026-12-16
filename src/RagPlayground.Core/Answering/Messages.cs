@@ -1,6 +1,6 @@
 namespace RagPlayground.Core.Answering;
 
-/// <summary>Fixed texts that the application (not the model) produces, per language code ("en" or "tr").</summary>
+/// <summary>Uygulamanın (modelin değil) ürettiği sabit metinler; dil koduna göre ("en" veya "tr").</summary>
 public sealed record Messages(string EmptyQuestion, string NotInDocuments, string EmptyAnswer, string SourcesLabel)
 {
     public static readonly Messages English = new(

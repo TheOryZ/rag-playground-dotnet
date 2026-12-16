@@ -3,12 +3,12 @@ using Microsoft.Extensions.AI;
 namespace RagPlayground.Core.Retrieval;
 
 /// <summary>
-/// How many chunks to fetch and how similar a chunk must be to count as relevant.
-/// <see cref="MinScore"/> default 0.45 was chosen from measurements with bge-m3 on the synthetic dataset
-/// (docs/experiments/turkish-retrieval.md): the best chunk of answerable questions scored at least 0.551 (Turkish) and
-/// 0.582 (English), unrelated questions at most 0.339 (Turkish) and 0.358 (English), so 0.45 keeps a margin of about
-/// 0.09-0.10 on both sides. The sample is small and score scales differ per embedding model (nomic-embed-text needed
-/// about 0.54): recalibrate whenever the model changes.
+/// Kaç parça getirileceği ve bir parçanın alakalı sayılması için ne kadar benzer olması gerektiği.
+/// <see cref="MinScore"/> varsayılanı 0.45, sentetik veri setinde bge-m3 ile yapılan ölçümlerden seçildi
+/// (docs/experiments/turkish-retrieval.md): cevaplanabilir soruların en iyi parçası en az 0.551 (Türkçe) ve
+/// 0.582 (İngilizce), alakasız sorular en fazla 0.339 (Türkçe) ve 0.358 (İngilizce) aldı; 0.45 her iki tarafa yaklaşık
+/// 0.09-0.10 pay bırakır. Örneklem küçüktür ve skor ölçekleri embedding modeline göre değişir (nomic-embed-text için
+/// yaklaşık 0.54 gerekti): model her değiştiğinde yeniden kalibre edin.
 /// </summary>
 public sealed record RetrievalOptions(int TopK = 4, double MinScore = 0.45)
 {
@@ -17,8 +17,8 @@ public sealed record RetrievalOptions(int TopK = 4, double MinScore = 0.45)
 }
 
 /// <summary>
-/// Turns a question into a vector and finds the most similar stored chunks.
-/// It must use the same embedding model that was used during ingestion; vectors from different models cannot be compared.
+/// Soruyu vektöre çevirir ve en benzer saklı parçaları bulur.
+/// Yükleme sırasında kullanılan embedding modelinin aynısını kullanmalıdır; farklı modellerin vektörleri karşılaştırılamaz.
 /// </summary>
 public sealed class Retriever(
     IChunkStore store,

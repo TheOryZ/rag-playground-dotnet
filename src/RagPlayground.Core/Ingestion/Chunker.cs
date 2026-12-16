@@ -6,15 +6,15 @@ using RagPlayground.Core.Models;
 namespace RagPlayground.Core.Ingestion;
 
 /// <summary>
-/// Structure-aware chunker for markdown.
-/// 1) Split on headings (the heading path, e.g. "Leave > Carry-over", is stored on each chunk).
-/// 2) Inside a section, pack whole paragraphs into chunks of at most <c>maxChars</c> characters.
-/// 3) Only a paragraph that is larger than <c>maxChars</c> on its own is split further, on sentence
-///    boundaries, and only there consecutive chunks overlap (by whole sentences, up to <c>overlapChars</c>; if no whole
-///    sentence fits, by the tail of the last sentence cut at a word boundary).
-///    Overlap never crosses a heading or paragraph boundary, where context is already carried by the heading.
-/// Known limits: '#' lines inside fenced code blocks are treated as headings; an oversized list or table is
-/// re-joined with spaces, not line breaks. Sizes are measured in characters, not tokens.
+/// Markdown için yapıya duyarlı parçalayıcı.
+/// 1) Başlıklara göre böler (başlık yolu, örneğin "Leave > Carry-over", her parçada saklanır).
+/// 2) Bir bölüm içinde bütün paragrafları en fazla <c>maxChars</c> karakterlik parçalar halinde birleştirir.
+/// 3) Yalnızca tek başına <c>maxChars</c>'tan büyük bir paragraf cümle sınırlarında ayrıca bölünür ve yalnızca orada ardışık
+///    parçalar örtüşür (bütün cümlelerle, en çok <c>overlapChars</c> kadar; hiçbir tam cümle sığmazsa son cümlenin
+///    kuyruğuyla, kelime sınırından kesilerek).
+///    Örtüşme hiçbir zaman başlık veya paragraf sınırını aşmaz; oralarda bağlamı zaten başlık taşır.
+/// Bilinen sınırlar: kod bloklarındaki '#' satırları başlık sayılır; çok büyük bir liste veya tablo
+/// satır sonları yerine boşlukla yeniden birleştirilir. Boyutlar token değil karakterle ölçülür.
 /// </summary>
 public static partial class Chunker
 {
@@ -139,9 +139,9 @@ public static partial class Chunker
     }
 
     /// <summary>
-    /// The overlap for the next chunk: trailing whole sentences (up to <paramref name="overlapChars"/>) that still
-    /// leave room for the next sentence. When even the last sentence is longer than the limit (common in real prose),
-    /// fall back to its tail, cut at a word boundary, so the overlap is never empty and never starts mid-word.
+    /// Sonraki parça için örtüşme: sondaki bütün cümleler (en çok <paramref name="overlapChars"/> kadar); bir sonraki cümleye
+    /// de yer kalmalıdır. Son cümle bile sınırdan uzunsa (gerçek metinde yaygın), kuyruğu kelime sınırından kesilerek
+    /// kullanılır; böylece örtüşme hiçbir zaman boş kalmaz ve kelimenin ortasından başlamaz.
     /// </summary>
     private static List<string> Carry(List<string> previous, int nextLength, int maxChars, int overlapChars)
     {
@@ -166,7 +166,7 @@ public static partial class Chunker
 
     private static int JoinedLength(List<string> parts) => parts.Sum(p => p.Length) + Math.Max(0, parts.Count - 1);
 
-    /// <summary>Last resort for a single "sentence" longer than the limit: cut at whitespace, or hard at the limit.</summary>
+    /// <summary>Sınırdan uzun tek bir "cümle" için son çare: boşlukta, yoksa sınırda sert kesme.</summary>
     private static IEnumerable<string> HardSplit(string text, int maxChars)
     {
         while (text.Length > maxChars)

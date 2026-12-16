@@ -4,8 +4,8 @@ using OllamaSharp;
 namespace RagPlayground.Infrastructure.Ai;
 
 /// <summary>
-/// Creates the Ollama-backed MEAI clients. The rest of the application only sees
-/// <see cref="IEmbeddingGenerator{TInput,TEmbedding}"/> and <see cref="IChatClient"/> (ADR-0001).
+/// Ollama destekli MEAI istemcilerini oluşturur. Uygulamanın geri kalanı yalnızca
+/// <see cref="IEmbeddingGenerator{TInput,TEmbedding}"/> ve <see cref="IChatClient"/> arayüzlerini görür (ADR-0001).
 /// </summary>
 public static class OllamaClients
 {

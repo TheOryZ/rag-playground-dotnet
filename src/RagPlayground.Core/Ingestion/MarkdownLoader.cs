@@ -4,7 +4,7 @@ namespace RagPlayground.Core.Ingestion;
 
 public static class MarkdownLoader
 {
-    /// <summary>Loads every *.md file under <paramref name="root"/> in a stable (ordinal) order.</summary>
+    /// <summary><paramref name="root"/> altındaki her *.md dosyasını kararlı (ordinal) sırayla yükler.</summary>
     public static IReadOnlyList<SourceDocument> LoadDirectory(string root)
     {
         if (!Directory.Exists(root))

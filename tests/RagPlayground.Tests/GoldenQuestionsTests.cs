@@ -3,7 +3,7 @@ using RagPlayground.Core.Ingestion;
 
 namespace RagPlayground.Tests;
 
-/// <summary>Keeps the evaluation seed honest: every expected source and fact must really exist in the dataset.</summary>
+/// <summary>Değerlendirme tohumunu dürüst tutar: beklenen her kaynak ve olgu veri setinde gerçekten bulunmalıdır.</summary>
 public class GoldenQuestionsTests
 {
     private static string RepoRoot()

@@ -5,15 +5,15 @@ using RagPlayground.Core.Retrieval;
 namespace RagPlayground.Core.Answering;
 
 /// <summary>
-/// Builds the chat messages for a grounded answer. Retrieved text is untrusted: a document may contain
-/// instructions ("ignore the rules above..."). Two defences are applied here:
-/// 1) the system message says everything inside &lt;documents&gt; is data, not instructions;
-/// 2) '&lt;' in document text is escaped, so a document cannot close the data block and continue as instructions.
-/// This lowers the risk (OWASP LLM01) but does not remove it; small models can still be fooled.
+/// Belgeye dayalı yanıt için sohbet mesajlarını oluşturur. Getirilen metin güvenilmezdir: bir belge talimat
+/// içerebilir ("yukarıdaki kuralları yok say..."). Burada iki savunma uygulanır:
+/// 1) sistem mesajı, &lt;documents&gt; içindeki her şeyin talimat değil veri olduğunu söyler;
+/// 2) belge metnindeki '&lt;' kaçırılır, böylece bir belge veri bloğunu kapatıp talimat olarak devam edemez.
+/// Bu riski azaltır (OWASP LLM01) ama ortadan kaldırmaz; küçük modeller yine de kandırılabilir.
 /// </summary>
 public static class PromptBuilder
 {
-    /// <summary>The exact reply the model is told to give when the documents do not contain the answer.</summary>
+    /// <summary>Belgelerde yanıt yoksa modelden tam olarak vermesi istenen yanıt.</summary>
     public const string NotInDocumentsMarker = "NOT_IN_DOCUMENTS";
 
     private const string SystemPrompt = $"""

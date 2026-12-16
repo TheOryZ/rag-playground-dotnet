@@ -4,7 +4,7 @@ using Xunit.Abstractions;
 
 namespace RagPlayground.Tests.Integration;
 
-/// <summary>Needs the local Ollama server with nomic-embed-text installed.</summary>
+/// <summary>nomic-embed-text ve bge-m3 kurulu yerel Ollama sunucusu gerekir.</summary>
 [Trait("Category", "Integration")]
 public class OllamaEmbeddingTests(ITestOutputHelper output)
 {

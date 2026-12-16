@@ -9,9 +9,9 @@ using Xunit.Abstractions;
 namespace RagPlayground.Tests.Evaluation;
 
 /// <summary>
-/// Chooses the width of the "sources" score window: only documents scoring within this distance of the best chunk are listed.
-/// Reads the persistent database (must already hold the ingested dataset, bge-m3, 1024 dims); changes nothing.
-/// Run with: RAG_RUN_EVAL=1 dotnet test --filter SourceWindowExperiment. Writes docs/experiments/source-window.md.
+/// "Kaynaklar" skor penceresinin genişliğini seçer: yalnızca en iyi parçaya bu kadar yakın skor alan belgeler listelenir.
+/// Kalıcı veritabanını okur (veri seti, bge-m3, 1024 boyutla yüklenmiş olmalıdır); hiçbir şeyi değiştirmez.
+/// Çalıştırma: RAG_RUN_EVAL=1 dotnet test --filter SourceWindowExperiment. docs/experiments/source-window.md dosyasını yazar.
 /// </summary>
 public class SourceWindowExperiment(ITestOutputHelper output)
 {

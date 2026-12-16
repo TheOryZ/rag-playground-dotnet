@@ -4,7 +4,7 @@ using RagPlayground.Infrastructure.Sql;
 
 namespace RagPlayground.Tests.Integration;
 
-/// <summary>The vector size is configurable (bge-m3 uses 1024). Uses its own throw-away database.</summary>
+/// <summary>Vektör boyutu yapılandırılabilir (bge-m3 1024 kullanır). Kendi geçici veritabanını kullanır.</summary>
 [Trait("Category", "Integration")]
 public sealed class SqlServerChunkStoreDimensionTests : IAsyncLifetime
 {

@@ -5,8 +5,8 @@ using RagPlayground.Infrastructure.Sql;
 namespace RagPlayground.Tests.Integration;
 
 /// <summary>
-/// Runs against the local SQL Server 2025 instance. Creates a throw-away database (RagPlayground_Test)
-/// and drops it afterwards. Override the server with the RAG_TEST_SQL environment variable.
+/// Yerel SQL Server 2025 örneğine karşı çalışır. Geçici bir veritabanı (RagPlayground_Test) oluşturur
+/// ve sonunda siler. Sunucuyu RAG_TEST_SQL ortam değişkeniyle değiştirebilirsiniz.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class SqlServerChunkStoreTests : IAsyncLifetime

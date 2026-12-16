@@ -7,8 +7,8 @@ using RagPlayground.Core.Ingestion;
 namespace RagPlayground.Cli;
 
 /// <summary>
-/// The command line "presentation layer": reads arguments, calls Core services, prints results.
-/// It holds no business logic, so a web UI can later reuse the same services (see AddRagPlayground).
+/// Komut satırı "sunum katmanı": argümanları okur, Core servislerini çağırır, sonuçları yazdırır.
+/// İş mantığı içermez; böylece bir web arayüzü ileride aynı servisleri yeniden kullanabilir (bkz. AddRagPlayground).
 /// </summary>
 public static class CliApp
 {
@@ -21,7 +21,7 @@ public static class CliApp
           ask                  Interactive mode: type questions, finish with an empty line
         """;
 
-    /// <returns>0 success, 1 expected failure (message printed), 2 wrong usage.</returns>
+    /// <returns>0 başarılı, 1 beklenen hata (mesaj yazdırıldı), 2 hatalı kullanım.</returns>
     public static async Task<int> RunAsync(
         string[] args, TextReader input, TextWriter output, TextWriter error, IServiceProvider services, CancellationToken ct)
     {

@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace RagPlayground.Tests;
 
-/// <summary>The golden questions (tests/RagPlayground.Tests/golden-questions.json) as test data.</summary>
+/// <summary>Altın sorular (tests/RagPlayground.Tests/golden-questions.json) test verisi olarak.</summary>
 public static class GoldenQuestions
 {
     public sealed record Item(string Id, string En, string Tr, string? ExpectedSource, string[] ExpectedFacts);

@@ -9,8 +9,8 @@ using Xunit.Abstractions;
 namespace RagPlayground.Tests.Integration;
 
 /// <summary>
-/// Real Ollama + real SQL Server 2025 + the synthetic dataset. Ingests once into a throw-away database
-/// (RagPlayground_E2E) and measures retrieval on real questions.
+/// Gerçek Ollama + gerçek SQL Server 2025 + sentetik veri seti. Bir kez, geçici bir veritabanına (RagPlayground_E2E)
+/// yükler ve geri getirmeyi gerçek sorularla ölçer.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class RetrievalEndToEndFixture : IAsyncLifetime

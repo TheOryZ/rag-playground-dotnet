@@ -8,15 +8,15 @@ using RagPlayground.Core.Retrieval;
 namespace RagPlayground.Infrastructure.Sql;
 
 /// <summary>
-/// <see cref="IChunkStore"/> on SQL Server 2025: native VECTOR(n) column (768 by default), exact cosine search with
-/// VECTOR_DISTANCE (no approximate index, see ADR-0002). All values are passed as parameters.
+/// SQL Server 2025 üzerinde <see cref="IChunkStore"/>: yerel VECTOR(n) sütunu (varsayılan 768), VECTOR_DISTANCE ile
+/// tam (exact) cosine araması (yaklaşık indeks yok, bkz. ADR-0002). Tüm değerler parametre olarak gönderilir.
 /// </summary>
 public sealed class SqlServerChunkStore(string connectionString, int embeddingDimensions = 768) : IChunkStore
 {
-    /// <summary>Vector size of the Embedding column. Changing the embedding model means a new database and re-embedding.</summary>
+    /// <summary>Embedding sütununun vektör boyutu. Embedding modelini değiştirmek yeni bir veritabanı ve yeniden embedding demektir.</summary>
     public int EmbeddingDimensions { get; } = embeddingDimensions;
 
-    /// <summary>Creates the database named in the connection string if it does not exist yet.</summary>
+    /// <summary>Bağlantı dizesinde adı geçen veritabanı henüz yoksa oluşturur.</summary>
     public static async Task EnsureDatabaseAsync(string connectionString, CancellationToken ct)
     {
         var builder = new SqlConnectionStringBuilder(connectionString);
@@ -39,7 +39,7 @@ public sealed class SqlServerChunkStore(string connectionString, int embeddingDi
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
-    /// <summary>Creates the database (if missing) and the tables. Safe to call repeatedly.</summary>
+    /// <summary>Veritabanını (yoksa) ve tabloları oluşturur. Tekrar tekrar çağrılması güvenlidir.</summary>
     public async Task EnsureSchemaAsync(CancellationToken ct)
     {
         await EnsureDatabaseAsync(connectionString, ct);

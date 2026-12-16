@@ -12,8 +12,8 @@ namespace RagPlayground.Infrastructure;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// The single place where the application is wired together. Every presentation layer (CLI today,
-    /// a web UI later) calls this and gets identical behaviour.
+    /// Uygulamanın birbirine bağlandığı tek yer. Her sunum katmanı (bugün CLI, ileride
+    /// bir web arayüzü) bunu çağırır ve aynı davranışı elde eder.
     /// </summary>
     public static IServiceCollection AddRagPlayground(this IServiceCollection services, IConfiguration configuration)
     {

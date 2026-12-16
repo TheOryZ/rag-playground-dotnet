@@ -3,18 +3,18 @@ using RagPlayground.Core.Retrieval;
 
 namespace RagPlayground.Core.Answering;
 
-/// <param name="Text">The answer, or one of the fixed messages when nothing could be answered.</param>
-/// <param name="Sources">Distinct source files of the chunks given to the model, best match first. Empty when not grounded.</param>
-/// <param name="Grounded">True only when the model answered from retrieved documents.</param>
-/// <param name="Language">"tr" or "en": the detected language of the question, used for fixed messages and labels.</param>
+/// <param name="Text">Yanıt; hiçbir şey yanıtlanamadıysa sabit mesajlardan biri.</param>
+/// <param name="Sources">Modele verilen parçaların benzersiz kaynak dosyaları, en iyi eşleşme önce. Belgeye dayanmıyorsa boş.</param>
+/// <param name="Grounded">Yalnızca model getirilen belgelere dayanarak yanıt verdiyse true.</param>
+/// <param name="Language">"tr" veya "en": sorunun tespit edilen dili; sabit mesajlar ve etiketler için kullanılır.</param>
 public sealed record Answer(string Text, IReadOnlyList<string> Sources, bool Grounded, string Language = "en");
 
 /// <summary>
-/// Retrieve, then answer. The chat model is only called when relevant chunks exist; otherwise a fixed message is
-/// returned, so the model never gets the chance to improvise an answer from its own memory.
-/// Fixed messages follow the language of the question (see <see cref="LanguageDetector"/>).
-/// The model receives every retrieved chunk, but only documents whose best chunk scores within
-/// <paramref name="sourceScoreWindow"/> of the best chunk are listed as sources (0.10 was measured, see docs/experiments/source-window.md).
+/// Önce getir, sonra yanıtla. Sohbet modeli yalnızca alakalı parça varsa çağrılır; yoksa sabit bir mesaj
+/// döndürülür, böylece model kendi hafızasından uydurma yapma fırsatı bulamaz.
+/// Sabit mesajlar sorunun diline uyar (bkz. <see cref="LanguageDetector"/>).
+/// Model getirilen her parçayı alır, ancak kaynak olarak yalnızca en iyi parçası genel en iyi parçanın skoruna
+/// <paramref name="sourceScoreWindow"/> kadar yakın olan belgeler listelenir (0.10 ölçülerek seçildi, bkz. docs/experiments/source-window.md).
 /// </summary>
 public sealed class RagAnswerer(Retriever retriever, IChatClient chat, double sourceScoreWindow = 0.10)
 {

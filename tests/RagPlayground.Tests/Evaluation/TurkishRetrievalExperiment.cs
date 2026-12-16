@@ -13,11 +13,11 @@ using Xunit.Abstractions;
 namespace RagPlayground.Tests.Evaluation;
 
 /// <summary>
-/// Compares ways to retrieve English documents for Turkish questions, on the golden questions:
-///   A0 nomic-embed-text, English question (control)     A  nomic, Turkish question as is
-///   B  nomic, Turkish question translated to English by the local chat model
-///   C  bge-m3 (multilingual), Turkish question          D  bge-m3, English question (control)
-/// Writes docs/experiments/turkish-retrieval.md. Run with: RAG_RUN_EVAL=1 dotnet test --filter TurkishRetrievalExperiment
+/// Türkçe sorular için İngilizce belgeleri getirme yaklaşımlarını altın sorular üzerinde karşılaştırır:
+///   A0 nomic-embed-text, İngilizce soru (kontrol)     A  nomic, Türkçe soru olduğu gibi
+///   B  nomic, Türkçe soru yerel sohbet modeliyle İngilizceye çevrilir
+///   C  bge-m3 (çok dilli), Türkçe soru                D  bge-m3, İngilizce soru (kontrol)
+/// docs/experiments/turkish-retrieval.md dosyasını yazar. Çalıştırma: RAG_RUN_EVAL=1 dotnet test --filter TurkishRetrievalExperiment
 /// </summary>
 public class TurkishRetrievalExperiment(ITestOutputHelper output)
 {
