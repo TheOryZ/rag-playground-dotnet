@@ -30,3 +30,8 @@ The author has hands-on experience with MEAI and MAF for chat and tool calling, 
 - (−) MEAI and MAF are young and APIs still move. Package versions are pinned and upgraded deliberately.
 - (−) Fewer community samples than SK for some scenarios.
 - (−) Ollama and Gemini connectors vary in maturity. Behaviour differences (tool calling, streaming) must be covered by tests rather than assumed.
+
+## Update 2026-12-16: Gemini adapter
+
+Gemini is connected through Google's official `Google.GenAI` package (2.5.0), whose `AsIChatClient` returns an MEAI `IChatClient`. Community adapters (`Google_GenerativeAI.Microsoft`, `Mscc.GenerativeAI.Microsoft`, `GeminiDotnet.Extensions.AI`) exist but the official one was preferred. It is built against `Microsoft.Extensions.AI.Abstractions` 10.6.0 while this project uses 11.1.0; a real call and the golden-question run work, but a binary incompatibility in a less common code path (tool calls, streaming) cannot be ruled out.
+

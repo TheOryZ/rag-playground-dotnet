@@ -43,11 +43,21 @@ public static class ServiceCollectionExtensions
             configuration.GetValue("Routing:StrongMatchScore", 0.60));
         services.AddSingleton(routing);
         services.AddSingleton(new ModelRouter(routing));
-        // No hosted model is registered yet (Task 8), so every decision resolves to the local model; confidential
-        // content and the rules are already enforced here.
-        services.AddSingleton<IChatClient>(sp => new ModelRoutingChatClient(
-            OllamaClients.CreateChatClient(ollama), hosted: null, sp.GetRequiredService<ModelRouter>(),
-            sp.GetService<ILogger<ModelRoutingChatClient>>()));
+        // The hosted model is optional: without an API key (RAG_Gemini__ApiKey) every decision resolves to the local model.
+        var geminiKey = configuration["Gemini:ApiKey"];
+        var gemini = string.IsNullOrWhiteSpace(geminiKey) ? null : new GeminiOptions(geminiKey, configuration["Gemini:Model"] ?? "gemini-3.1-flash-lite");
+        services.AddSingleton(new HostedQuota(configuration.GetValue("Routing:HostedDailyRequestLimit", 200)));
+        services.AddSingleton<IChatClient>(sp =>
+        {
+            var quota = sp.GetRequiredService<HostedQuota>();
+            return new ModelRoutingChatClient(
+                OllamaClients.CreateChatClient(ollama),
+                gemini is null ? null : GeminiClients.CreateChatClient(gemini),
+                sp.GetRequiredService<ModelRouter>(),
+                sp.GetService<ILogger<ModelRoutingChatClient>>(),
+                hostedQuotaAvailable: () => quota.Available,
+                onHostedCall: quota.Record);
+        });
         services.AddSingleton<IChunkStore>(_ => new SqlServerChunkStore(connectionString, ollama.EmbeddingDimensions));
         services.AddSingleton(sp => new Retriever(
             sp.GetRequiredService<IChunkStore>(),

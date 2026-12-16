@@ -9,6 +9,8 @@ public sealed class FakeChatClient(string reply = "fake answer") : IChatClient
     public List<ChatMessage> LastMessages { get; private set; } = [];
     public ChatOptions? LastOptions { get; private set; }
     public string Reply { get; set; } = reply;
+    /// <summary>Ayarlanırsa yanıta yönlendirme kararı olarak eklenir (yönlendiren istemciyi taklit eder).</summary>
+    public RagPlayground.Core.Routing.RoutingDecision? Decision { get; set; }
 
     public Task<ChatResponse> GetResponseAsync(
         IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
@@ -16,7 +18,10 @@ public sealed class FakeChatClient(string reply = "fake answer") : IChatClient
         Calls++;
         LastMessages = messages.ToList();
         LastOptions = options;
-        return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, Reply)));
+        var response = new ChatResponse(new ChatMessage(ChatRole.Assistant, Reply));
+        if (Decision is not null)
+            response.AdditionalProperties = new AdditionalPropertiesDictionary { [RagPlayground.Core.Routing.ChatRoutingContext.DecisionKey] = Decision };
+        return Task.FromResult(response);
     }
 
     public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(

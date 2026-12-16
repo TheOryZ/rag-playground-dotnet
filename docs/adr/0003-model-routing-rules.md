@@ -83,3 +83,13 @@ Decisions the draft left open:
 - **No hosted model is registered yet** (Task 8), so today every decision resolves to the local model (`QUOTA_LOCAL`); the confidentiality rule is already enforced.
 - Naming: `Microsoft.Extensions.AI` already contains an abstract `RoutingChatClient`, so ours is `ModelRoutingChatClient`.
 
+## Gemini connected (2026-12-16)
+
+`Google.GenAI` supplies the hosted `IChatClient`; the model is `Gemini:Model` (default `gemini-3.1-flash-lite`, from the list the API returned for this key). The key comes only from the environment variable `RAG_Gemini__ApiKey`; without it everything stays local. `ask` prints `[local|hosted: REASON_CODE]` after the answer when a model was called.
+
+**Free-tier limits could not be confirmed.** The official rate-limit page names no free-tier request-per-day number for the Flash models; forum posts report 20 requests/day for a Flash model and 500/day (15/minute) for a Flash-Lite model, and that Google lowered free quotas without notice. `Routing:HostedDailyRequestLimit` therefore defaults to 200, a conservative guess, and the real protection is run-time: if the hosted call fails (for example HTTP 429) the call is retried on the local model (`HOSTED_FAILED_LOCAL`). The counter lives in the process, so a short-lived CLI run starts from zero each time; it matters for a long-running app.
+
+**Measured quality (`GeminiGoldenTests`, same 16 questions as the local model):** Gemini answered **16 of 16 correctly** (local llama3.2:3b: 9 of 16), including the leave range question and the daily rest question that the local model refuses, and Turkish questions over English documents. 0 wrong. One run per question; small sample.
+
+**Finding: rule 1 triggers on irrelevant chunks.** The Turkish question "Yakıt ek ücreti yüzde kaç?" retrieved an unrelated `hr/expense-reimbursement.md` chunk as the fourth result, so the whole request was routed `SENSITIVE_LOCAL` and the weak local model refused, although the answer is in a non-confidential document. This is the safe direction (nothing confidential leaves), but it makes the hosted model unreachable whenever any confidential chunk is in the top 4. Options, not decided: (A) keep as is; (B) when the hosted model is chosen, drop confidential chunks from the context instead of blocking hosted; (C) treat a chunk as confidential only if its score is above a relevance threshold. Each trades quality against the strictness of "confidential content never leaves".
+

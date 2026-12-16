@@ -12,7 +12,9 @@ namespace RagPlayground.Infrastructure.Ai;
 /// Karar, yanıtın <c>AdditionalProperties</c> alanında <see cref="ChatRoutingContext.DecisionKey"/> anahtarıyla döner ve
 /// neden koduyla loglanır. Yönlendirme bağlamı alttaki modele iletilmez (sağlayıcı seçeneği olarak sızmasın).
 /// Çalışma anı yedeği: yerel çağrı hata verirse (iptal hariç) ve içerik gizli değilse ve bulut kullanılabilirse çağrı
-/// bulutta yeniden denenir (FALLBACK_HOSTED). Gizli içerikte özgün hata fırlatılır. Akışta (streaming) bu yedek yoktur.
+/// bulutta yeniden denenir (FALLBACK_HOSTED). Gizli içerikte özgün hata fırlatılır. Bulut çağrısı hata verirse (kota, ağ;
+/// iptal hariç) ve yerel çalışıyorsa çağrı yerelde yeniden denenir (HOSTED_FAILED_LOCAL); iki sağlayıcı da düşerse hata fırlatılır,
+/// döngü olmaz. Her bulut çağrısı <c>onHostedCall</c> ile bildirilir (kota sayacı için). Akışta (streaming) bu yedekler yoktur.
 /// <paramref name="hosted"/> null ise bulut yok sayılır: her şey yerel kalır (neden kodu QUOTA_LOCAL).
 /// </summary>
 public sealed class ModelRoutingChatClient : DelegatingChatClient
@@ -24,10 +26,12 @@ public sealed class ModelRoutingChatClient : DelegatingChatClient
     private readonly ILogger<ModelRoutingChatClient>? _logger;
     private readonly Func<bool> _localHealthy;
     private readonly Func<bool> _hostedQuotaAvailable;
+    private readonly Action? _onHostedCall;
 
     public ModelRoutingChatClient(IChatClient local, IChatClient? hosted, ModelRouter router, ILogger<ModelRoutingChatClient>? logger = null,
-        Func<bool>? localHealthy = null, Func<bool>? hostedQuotaAvailable = null) : base(local)
+        Func<bool>? localHealthy = null, Func<bool>? hostedQuotaAvailable = null, Action? onHostedCall = null) : base(local)
     {
+        _onHostedCall = onHostedCall;
         _hosted = hosted;
         _router = router;
         _logger = logger;
@@ -52,7 +56,15 @@ public sealed class ModelRoutingChatClient : DelegatingChatClient
             _logger?.LogWarning(ex, "Local model failed; retrying on hosted. Reason {ReasonCode}", "FALLBACK_HOSTED");
             var fallback = new RoutingDecision(ModelTarget.Hosted, "FALLBACK_HOSTED");
             Log(fallback);
+            _onHostedCall?.Invoke();
             return Annotate(await _hosted!.GetResponseAsync(list, forwarded, cancellationToken), fallback);
+        }
+        catch (Exception ex) when (ShouldFallBackToLocal(ex, decision))
+        {
+            _logger?.LogWarning(ex, "Hosted model failed; retrying on local. Reason {ReasonCode}", "HOSTED_FAILED_LOCAL");
+            var fallback = new RoutingDecision(ModelTarget.Local, "HOSTED_FAILED_LOCAL");
+            Log(fallback);
+            return Annotate(await InnerClient.GetResponseAsync(list, forwarded, cancellationToken), fallback);
         }
     }
 
@@ -81,7 +93,18 @@ public sealed class ModelRoutingChatClient : DelegatingChatClient
         return decision;
     }
 
-    private IChatClient ClientFor(RoutingDecision d) => d.Target == ModelTarget.Hosted ? _hosted! : InnerClient;
+    private IChatClient ClientFor(RoutingDecision d)
+    {
+        if (d.Target != ModelTarget.Hosted) return InnerClient;
+        _onHostedCall?.Invoke();
+        return _hosted!;
+    }
+
+    private bool ShouldFallBackToLocal(Exception ex, RoutingDecision d) =>
+        ex is not OperationCanceledException
+        && d.Target == ModelTarget.Hosted
+        && d.ReasonCode != "FALLBACK_HOSTED"      // local was already tried or is down
+        && _localHealthy();
 
     private bool ShouldFallBack(Exception ex, RoutingDecision d) =>
         ex is not OperationCanceledException

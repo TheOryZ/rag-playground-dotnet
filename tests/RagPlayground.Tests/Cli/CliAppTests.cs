@@ -163,4 +163,24 @@ public sealed class CliAppTests : IDisposable
         Assert.Contains(RagPlayground.Core.Answering.Messages.Turkish.NotInDocuments, _out.ToString());
         Assert.DoesNotContain("Kaynaklar:", _out.ToString());
     }
+
+    [Fact]
+    public async Task Ask_PrintsTheRoutingLine_WhenAModelWasUsed()
+    {
+        StoreHit("hr/leave.md", 0.9);
+        _chat.Decision = new RagPlayground.Core.Routing.RoutingDecision(RagPlayground.Core.Routing.ModelTarget.Hosted, "LANGUAGE_HOSTED");
+
+        await Run(["ask", "How", "many", "days?"]);
+
+        Assert.Contains("[hosted: LANGUAGE_HOSTED]", _out.ToString());
+    }
+
+    [Fact]
+    public async Task Ask_PrintsNoRoutingLine_WhenNoModelWasCalled()
+    {
+        await Run(["ask", "What", "is", "this?"]);
+
+        Assert.DoesNotContain("[local", _out.ToString());
+        Assert.DoesNotContain("[hosted", _out.ToString());
+    }
 }

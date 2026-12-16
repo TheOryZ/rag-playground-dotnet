@@ -27,4 +27,26 @@ public class RagAnswererRoutingContextTests
         Assert.False(context.IsBatch);
         Assert.Equal(0f, chat.LastOptions!.Temperature);
     }
+
+    [Fact]
+    public async Task Ask_ReportsTheRoutingDecision_WhenTheChatClientAnnotatesTheResponse()
+    {
+        var store = new InMemoryChunkStore { SearchResults = { new RetrievedChunk(new Chunk("a.md", "x", "H", 0, "text", "h"), 0.9) } };
+        var chat = new FakeChatClient("answer") { Decision = new RoutingDecision(ModelTarget.Hosted, "LANGUAGE_HOSTED") };
+        var answerer = new RagAnswerer(new Retriever(store, new FakeEmbeddingGenerator()), chat);
+
+        var answer = await answerer.AskAsync("Yakıt ek ücreti yüzde kaç?", default);
+
+        Assert.Equal(new RoutingDecision(ModelTarget.Hosted, "LANGUAGE_HOSTED"), answer.Route);
+    }
+
+    [Fact]
+    public async Task Ask_RouteIsNull_WhenNoModelWasCalled()
+    {
+        var answerer = new RagAnswerer(new Retriever(new InMemoryChunkStore(), new FakeEmbeddingGenerator()), new FakeChatClient());
+
+        var answer = await answerer.AskAsync("What is the capital of France?", default);
+
+        Assert.Null(answer.Route);
+    }
 }

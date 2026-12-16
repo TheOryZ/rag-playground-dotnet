@@ -87,6 +87,10 @@ public static class CliApp
             output.WriteLine(Messages.For(answer.Language).SourcesLabel);
             foreach (var source in answer.Sources) output.WriteLine($"  - {source}");
         }
+        if (answer.Route is { } route)
+        {
+            output.WriteLine($"[{route.Target.ToString().ToLowerInvariant()}: {route.ReasonCode}]");
+        }
         output.WriteLine();
     }
 }

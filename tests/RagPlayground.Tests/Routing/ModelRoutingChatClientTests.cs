@@ -153,6 +153,41 @@ public class RoutingChatClientTests
         Assert.Equal("hosted", text);
     }
 
+    [Fact]
+    public async Task HostedCallFails_FallsBackToLocal()
+    {
+        var client = new ModelRoutingChatClient(_local, new ThrowingChatClient(new HttpRequestException("429")), new ModelRouter(Options), _log, () => true, () => true);
+
+        var response = await client.GetResponseAsync(Messages("q"), Context("Yakıt ek ücreti yüzde kaç?", Hit("customer/pricing.md")));
+
+        Assert.Equal("local answer", response.Text);
+        Assert.Equal("HOSTED_FAILED_LOCAL", ((RoutingDecision)response.AdditionalProperties![ChatRoutingContext.DecisionKey]!).ReasonCode);
+    }
+
+    [Fact]
+    public async Task LocalDown_ThenHostedFails_ThrowsInsteadOfLooping()
+    {
+        _localHealthy = false;
+        var client = new ModelRoutingChatClient(_local, new ThrowingChatClient(new HttpRequestException("429")), new ModelRouter(Options), _log, () => _localHealthy, () => true);
+
+        await Assert.ThrowsAsync<HttpRequestException>(() =>
+            client.GetResponseAsync(Messages("q"), Context("What is the fuel surcharge?", Hit("customer/pricing.md"))));
+
+        Assert.Equal(0, _local.Calls);
+    }
+
+    [Fact]
+    public async Task EveryHostedCall_IsRecordedForTheQuota()
+    {
+        var recorded = 0;
+        var client = new ModelRoutingChatClient(_local, _hosted, new ModelRouter(Options), _log, () => true, () => true, () => recorded++);
+
+        await client.GetResponseAsync(Messages("q"), Context("Yakıt ek ücreti yüzde kaç?", Hit("customer/pricing.md")));      // hosted
+        await client.GetResponseAsync(Messages("q"), Context("What is the fuel surcharge?", Hit("customer/pricing.md")));      // local
+
+        Assert.Equal(1, recorded);
+    }
+
     private sealed class ThrowingChatClient(Exception ex) : IChatClient
     {
         public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) => throw ex;

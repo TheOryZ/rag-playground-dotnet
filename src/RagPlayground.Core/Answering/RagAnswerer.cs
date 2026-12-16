@@ -7,8 +7,9 @@ namespace RagPlayground.Core.Answering;
 /// <param name="Text">Yanıt; hiçbir şey yanıtlanamadıysa sabit mesajlardan biri.</param>
 /// <param name="Sources">Modele verilen parçaların benzersiz kaynak dosyaları, en iyi eşleşme önce. Belgeye dayanmıyorsa boş.</param>
 /// <param name="Grounded">Yalnızca model getirilen belgelere dayanarak yanıt verdiyse true.</param>
+/// <param name="Route">Yanıtı hangi modelin ürettiği ve nedeni (yönlendiren istemci bildirdiyse); model çağrılmadıysa null.</param>
 /// <param name="Language">"tr" veya "en": sorunun tespit edilen dili; sabit mesajlar ve etiketler için kullanılır.</param>
-public sealed record Answer(string Text, IReadOnlyList<string> Sources, bool Grounded, string Language = "en");
+public sealed record Answer(string Text, IReadOnlyList<string> Sources, bool Grounded, string Language = "en", RoutingDecision? Route = null);
 
 /// <summary>
 /// Önce getir, sonra yanıtla. Sohbet modeli yalnızca alakalı parça varsa çağrılır; yoksa sabit bir mesaj
@@ -41,10 +42,11 @@ public sealed class RagAnswerer(Retriever retriever, IChatClient chat, double so
         var response = await chat.GetResponseAsync(PromptBuilder.Build(question, chunks),
             new ChatRoutingContext(question, chunks).ApplyTo(new ChatOptions { Temperature = 0f }), ct);
         var text = response.Text.Trim();
+        var route = response.AdditionalProperties is { } props && props.TryGetValue(ChatRoutingContext.DecisionKey, out var d) ? d as RoutingDecision : null;
 
-        if (text.Length == 0) return NotGrounded(messages.EmptyAnswer, language);
+        if (text.Length == 0) return NotGrounded(messages.EmptyAnswer, language, route);
         if (text.TrimEnd('.', ' ').Equals(PromptBuilder.NotInDocumentsMarker, StringComparison.OrdinalIgnoreCase))
-            return NotGrounded(messages.NotInDocuments, language);
+            return NotGrounded(messages.NotInDocuments, language, route);
 
         var best = chunks.Max(c => c.Score);
         var sources = chunks
@@ -52,8 +54,8 @@ public sealed class RagAnswerer(Retriever retriever, IChatClient chat, double so
             .Where(g => g.Max(c => c.Score) >= best - _sourceScoreWindow - 1e-9)
             .Select(g => g.Key)
             .ToList();   // GroupBy keeps first-appearance order, i.e. best match first
-        return new Answer(text, sources, Grounded: true, language);
+        return new Answer(text, sources, Grounded: true, language, route);
     }
 
-    private static Answer NotGrounded(string message, string language) => new(message, [], Grounded: false, language);
+    private static Answer NotGrounded(string message, string language, RoutingDecision? route = null) => new(message, [], Grounded: false, language, route);
 }
