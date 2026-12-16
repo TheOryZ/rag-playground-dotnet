@@ -4,11 +4,8 @@ using System.Text.Json;
 namespace RagPlayground.Infrastructure.Ai;
 
 /// <summary>Connection and model settings for a local Ollama server.</summary>
-public sealed record OllamaOptions(string BaseUrl, string ChatModel, string EmbeddingModel)
-{
-    /// <summary>Embedding size the SQL Server column (VECTOR(768)) is declared with.</summary>
-    public const int ExpectedEmbeddingDimensions = 768;
-}
+/// <param name="EmbeddingDimensions">Vector size of the embedding model; the database column must be created with the same size.</param>
+public sealed record OllamaOptions(string BaseUrl, string ChatModel, string EmbeddingModel, int EmbeddingDimensions = 768);
 
 /// <summary>
 /// Startup checks that turn common Ollama misconfigurations into a clear error message
@@ -29,11 +26,11 @@ public static class OllamaPreflight
         }
 
         var dimensions = await GetEmbeddingDimensionsAsync(baseUrl, http, options.EmbeddingModel, ct);
-        if (dimensions != OllamaOptions.ExpectedEmbeddingDimensions)
+        if (dimensions != options.EmbeddingDimensions)
             throw new InvalidOperationException(
                 $"Embedding model '{options.EmbeddingModel}' returns {dimensions} dimensions, " +
-                $"but the database expects {OllamaOptions.ExpectedEmbeddingDimensions}. " +
-                "Use a 768-dimension model or change the schema and re-ingest.");
+                $"but the configuration expects {options.EmbeddingDimensions}. " +
+                "Use a model with that vector size, or change Ollama:EmbeddingDimensions (a new database is needed) and re-ingest.");
     }
 
     // "nomic-embed-text" and "nomic-embed-text:latest" are the same model.

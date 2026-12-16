@@ -9,6 +9,26 @@
 ## Başlangıç noktası (ölçüldü)
 `nomic-embed-text` (768 boyut, ağırlıklı İngilizce) ile 3 Türkçe soruda doğru belge **ilk 5 sonuca hiç girmedi**. Skorlar 0,39-0,48 aralığındaydı, yani alakasız İngilizce sorularla (en fazla 0,453) aynı seviyede. İngilizce sorularda ise cevaplanabilir 8 sorunun hepsinde doğru belge ilk 3'teydi (en iyi skorlar 0,616-0,839). Sorun sohbet modelinde değil, aramada: Gemini gibi güçlü bir sohbet modeline gitmek bunu çözmezdi, çünkü ona yanlış belgeler verilirdi.
 
+## Ölçüm sonuçları (ölçüldü, 2026-12-16)
+Ayrıntılı rapor: `docs/experiments/turkish-retrieval.md`. 8 cevaplanabilir + 3 alakasız soru, 22 belge, 81 parça.
+
+| Yaklaşım | hit@1 | hit@5 | skor boşluğu | ort. ms/soru |
+|---|---|---|---|---|
+| A0 nomic, İngilizce soru (kontrol) | 7/8 | 8/8 | +0,163 | 15 |
+| A nomic, Türkçe soru | 2/8 | 3/8 | -0,028 (eşik yok) | 15 |
+| B nomic, Türkçe soru llama3.2:3b ile çevrildi | 7/8 | 7/8 | +0,107 | 303 |
+| C bge-m3, Türkçe soru | 7/8 | 8/8 | +0,212 | 22 |
+| D bge-m3, İngilizce soru (kontrol) | 8/8 | 8/8 | +0,224 | 20 |
+
+Makaleye girecek gözlemler:
+- **Çeviri yaklaşımı metrikte iyi görünüyor ama güvenilmez.** 3B model bazen çevirmek yerine cevap verdi ve olgu uydurdu ("5 yıllık hizmette 13 gün izin", "yakıt ek ücreti %10"), alakasız sorularda şiir yazdı veya Türkçe döndü. Anahtar sözcükler hayatta kaldığı için arama yine de çoğunlukla doğru belgeyi buldu. Bu, "metrik iyi, davranış kötü" için iyi bir örnek.
+- **bge-m3 hem Türkçede hem İngilizcede nomic'ten iyi çıktı** (İngilizcede 8/8 hit@1, nomic 7/8). Beklenmedik: çok dilli modelin tek dilde de kazanması.
+- **Skor ölçekleri modele göre farklı:** orta nokta eşiği nomic için ~0,54, bge-m3 için ~0,45. Eşik taşınamaz.
+- **Maliyet:** bge-m3 yüklemesi 5,7 sn'ye karşı 2,8 sn (22 belge), vektörler 1024 boyutlu, yani depolama yaklaşık 1,33 kat. Soru başı gecikme farkı ihmal edilebilir (22 ms'ye karşı 15 ms).
+- **Hâlâ yanlış giden:** "paket ağırlığı" sorusu Türkçe + bge-m3'te 4. sırada kaldı. En iyi yaklaşım bile bir soruyu kaçırdı.
+
+Henüz yapılmadı (makaleden önce): hosted bir modelle (Gemini) çeviri, nomic'in önerilen görev öneklerini (`search_query:` / `search_document:`) kullanması, daha fazla soru, Türkçe ifadelerin anadili Türkçe olan biri tarafından gözden geçirilmesi.
+
 ## Karşılaştırılacak yaklaşımlar
 | Kod | Yaklaşım | Beklenen artı | Beklenen eksi |
 |---|---|---|---|

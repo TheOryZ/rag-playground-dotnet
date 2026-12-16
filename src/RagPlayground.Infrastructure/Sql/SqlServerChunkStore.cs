@@ -8,12 +8,13 @@ using RagPlayground.Core.Retrieval;
 namespace RagPlayground.Infrastructure.Sql;
 
 /// <summary>
-/// <see cref="IChunkStore"/> on SQL Server 2025: native VECTOR(768) column, exact cosine search with
+/// <see cref="IChunkStore"/> on SQL Server 2025: native VECTOR(n) column (768 by default), exact cosine search with
 /// VECTOR_DISTANCE (no approximate index, see ADR-0002). All values are passed as parameters.
 /// </summary>
-public sealed class SqlServerChunkStore(string connectionString) : IChunkStore
+public sealed class SqlServerChunkStore(string connectionString, int embeddingDimensions = 768) : IChunkStore
 {
-    public const int EmbeddingDimensions = 768;
+    /// <summary>Vector size of the Embedding column. Changing the embedding model means a new database and re-embedding.</summary>
+    public int EmbeddingDimensions { get; } = embeddingDimensions;
 
     /// <summary>Creates the database named in the connection string if it does not exist yet.</summary>
     public static async Task EnsureDatabaseAsync(string connectionString, CancellationToken ct)
@@ -124,7 +125,7 @@ public sealed class SqlServerChunkStore(string connectionString) : IChunkStore
     private static SqlParameter VectorParameter(string name, ReadOnlyMemory<float> values) =>
         new(name, SqlDbType.Vector) { Value = new SqlVector<float>(values) };
 
-    private static void EnsureDimensions(ReadOnlyMemory<float> embedding)
+    private void EnsureDimensions(ReadOnlyMemory<float> embedding)
     {
         if (embedding.Length != EmbeddingDimensions)
             throw new ArgumentException(
@@ -138,11 +139,11 @@ public sealed class SqlServerChunkStore(string connectionString) : IChunkStore
         return conn;
     }
 
-    private static string ReadSchemaScript()
+    private string ReadSchemaScript()
     {
         var assembly = Assembly.GetExecutingAssembly();
         var resource = assembly.GetManifestResourceNames().Single(n => n.EndsWith("schema.sql", StringComparison.Ordinal));
         using var reader = new StreamReader(assembly.GetManifestResourceStream(resource)!);
-        return reader.ReadToEnd();
+        return reader.ReadToEnd().Replace("{{DIMENSIONS}}", EmbeddingDimensions.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 }

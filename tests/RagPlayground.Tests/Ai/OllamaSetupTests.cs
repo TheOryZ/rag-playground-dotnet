@@ -42,6 +42,27 @@ public class OllamaSetupTests
     }
 
     [Fact]
+    public async Task Preflight_Passes_WhenConfiguredDimensionMatchesTheModel()
+    {
+        var options = Options with { EmbeddingModel = "bge-m3", EmbeddingDimensions = 1024 };
+        var http = Client(1024, "{\"models\":[{\"name\":\"llama3.2:3b\"},{\"name\":\"bge-m3:latest\"}]}");
+
+        await OllamaPreflight.CheckAsync(options, http, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Preflight_Throws_WhenModelReturnsDifferentSizeThanConfigured()
+    {
+        var options = Options with { EmbeddingDimensions = 1024 };
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            OllamaPreflight.CheckAsync(options, Client(768), CancellationToken.None));
+
+        Assert.Contains("1024", ex.Message);
+        Assert.Contains("768", ex.Message);
+    }
+
+    [Fact]
     public async Task Preflight_Throws_WhenServerUnreachable()
     {
         var http = new HttpClient(new FakeHandler(_ => throw new HttpRequestException("refused")));

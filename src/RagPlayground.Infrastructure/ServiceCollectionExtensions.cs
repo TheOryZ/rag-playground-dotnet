@@ -20,7 +20,8 @@ public static class ServiceCollectionExtensions
         var ollama = new OllamaOptions(
             configuration["Ollama:BaseUrl"] ?? "http://127.0.0.1:11434",
             configuration["Ollama:ChatModel"] ?? "llama3.2:3b",
-            configuration["Ollama:EmbeddingModel"] ?? "nomic-embed-text");
+            configuration["Ollama:EmbeddingModel"] ?? "nomic-embed-text",
+            configuration.GetValue("Ollama:EmbeddingDimensions", 768));
         var connectionString = configuration["Database:ConnectionString"]
             ?? throw new InvalidOperationException("Database:ConnectionString is not configured.");
         var retrieval = new RetrievalOptions(
@@ -32,7 +33,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(ollama);
         services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(_ => OllamaClients.CreateEmbeddingGenerator(ollama));
         services.AddSingleton<IChatClient>(_ => OllamaClients.CreateChatClient(ollama));
-        services.AddSingleton<IChunkStore>(_ => new SqlServerChunkStore(connectionString));
+        services.AddSingleton<IChunkStore>(_ => new SqlServerChunkStore(connectionString, ollama.EmbeddingDimensions));
         services.AddSingleton(sp => new Retriever(
             sp.GetRequiredService<IChunkStore>(),
             sp.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>(),
