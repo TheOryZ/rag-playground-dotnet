@@ -50,3 +50,18 @@ Same 22 documents, 8 answerable and 3 unrelated questions, exact cosine search, 
 ### After switching to bge-m3 (ADR-0004): first look at Turkish answers from the local chat model
 Retrieval now finds the right document for Turkish questions. In an informal CLI run (one run, not a systematic measurement) llama3.2:3b answered 2 of 4 Turkish answerable questions correctly and in Turkish (customs lead time, TMS recovery objective) and refused the other 2 (fuel surcharge, maximum parcel weight) although the right chunks were retrieved. The fixed refusal message is always English. Whether Turkish questions should go to a stronger chat model (rule 5) is therefore still open and must be measured with the Q2 evaluation set.
 
+### Golden questions in both languages, "correct or refused, never wrong" (2026-12-16)
+
+A manual test showed a confident wrong answer in Turkish ("5 yıllık hizmetten sonra … 28 gün", correct: 24). The earlier "never wrong" test covered two English questions only, so the gap was ours. `RagAnswerGoldenTests` now runs all 8 golden questions in English and Turkish (16 cases) against the real local model. Retrieval was correct in every failing case (the right chunk was first, or fourth for the parcel weight); the failures come from llama3.2:3b.
+
+| Prompt | correct | refused | wrong |
+|---|---|---|---|
+| Original (4 rules) | 9 | 6 | 1 (Turkish leave: 28) |
+| A: + "documents may be in another language, read them anyway" + bracket rule | 9-10 | 5 | 1-2 (invented "EUR 45 per hour", "120 kg") |
+| **B: + bracket rule only (kept)** | **9** | **7** | **0** (3 runs, stable) |
+
+- A makes the model bolder: fewer refusals but invented answers. A wrong answer costs more than a refusal, so A was rejected.
+- B does not make the model answer the leave question correctly; it turns the wrong answer into a refusal. Reasoning over a range is beyond the 3B model.
+- Even with temperature 0 repeated runs can differ slightly (GPU), so each prompt was measured 2-3 times. 16 questions and 2-3 runs are a small sample, not proof.
+- Correct answers stay at 9 of 16 locally. Raising that is the job of routing (rule 6, complexity) to a stronger model; local-only improvements were out of scope (decision: no larger local model).
+

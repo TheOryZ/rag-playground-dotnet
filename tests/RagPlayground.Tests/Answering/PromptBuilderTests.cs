@@ -32,6 +32,14 @@ public class PromptBuilderTests
     }
 
     [Fact]
+    public void Build_SystemMessage_TellsTheModelToPickTheMatchingBracket()
+    {
+        var system = PromptBuilder.Build("Q?", [Hit("a.md", "A", "text")])[0].Text;
+
+        Assert.Contains("bracket", system, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void Build_PutsEachChunkInItsOwnDocumentTag_WithSourceAndHeading()
     {
         var user = PromptBuilder.Build("Q?", [
