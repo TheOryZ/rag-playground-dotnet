@@ -177,4 +177,25 @@ public sealed class SqlServerChunkStoreTests : IAsyncLifetime
 
         Assert.True(Assert.Single(results).Chunk.Confidential);
     }
+
+    [Fact]
+    public async Task Page_RoundTrips_ThroughUpsertAndSearch_AndNullStaysNull()
+    {
+        await _store.UpsertAsync(MakeChunk("docs/a.pdf", 0, "on page seven") with { Page = 7 }, Vec((0, 1f)), default);
+        await _store.UpsertAsync(MakeChunk("docs/b.md", 0, "no page"), Vec((1, 1f)), default);
+
+        var results = await _store.SearchAsync(Vec((0, 1f)), topK: 2, default);
+
+        Assert.Equal(7, results.Single(r => r.Chunk.Content == "on page seven").Chunk.Page);
+        Assert.Null(results.Single(r => r.Chunk.Content == "no page").Chunk.Page);
+    }
+
+    [Fact]
+    public async Task Upsert_CanChangeThePage_OfAnExistingChunk()
+    {
+        await _store.UpsertAsync(MakeChunk("docs/a.pdf", 0, "text", "h1") with { Page = 2 }, Vec((0, 1f)), default);
+        await _store.UpsertAsync(MakeChunk("docs/a.pdf", 0, "text", "h2") with { Page = 3 }, Vec((0, 1f)), default);
+
+        Assert.Equal(3, Assert.Single(await _store.SearchAsync(Vec((0, 1f)), topK: 1, default)).Chunk.Page);
+    }
 }

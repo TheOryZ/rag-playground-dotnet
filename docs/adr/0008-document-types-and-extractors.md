@@ -1,6 +1,6 @@
 # ADR-0008: Document types: an extractor layer in front of the chunker
 
-- **Status:** Accepted. Word (.docx) implemented; text PDF and images are planned, in that order.
+- **Status:** Accepted. Word (.docx) implemented here; text PDF in [ADR-0009](0009-pdf-text-extraction-and-pages.md); images and scans are planned.
 - **Date:** 2026-12-16
 
 ## Context
@@ -43,6 +43,6 @@ Fail-closed, as in ADR-0005. All of these stop the load and name the sidecar:
 - A file produced by a different tool (`python-docx`, which uses Word's default template, so `Heading 1`, `List Bullet` and a table) was ingested and three questions (heading text, bullet list, table cell) were answered correctly. **Not verified:** files saved by Microsoft Word itself, localized Word versions beyond the style-name reasoning above, very large or damaged files beyond the error path.
 
 ## Next steps (not done)
-1. **Text PDF** (PdfPig or similar): page numbers should be stored with the chunk for citations, which needs a new column and the same automatic migration as `Confidential`. Table and multi-column layout quality will be worse than Word; needs its own quality tests.
+1. ~~Text PDF~~ Done, see ADR-0009 (page numbers in citations, tables, columns).
 2. **Scanned PDF and images:** OCR or a vision model. Sending a page image to a hosted model is a confidentiality decision; the default should be local.
 3. Deleted files are still not removed from the store (known limit of ingestion, unchanged).

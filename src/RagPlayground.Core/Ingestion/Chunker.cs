@@ -27,6 +27,7 @@ public static partial class Chunker
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(overlapChars, maxChars / 2);
 
         var chunks = new List<Chunk>();
+        int? page = null;
         foreach (var (heading, blocks) in ParseSections(doc.Text))
         {
             var buffer = new StringBuilder();
@@ -34,12 +35,19 @@ public static partial class Chunker
             void FlushBuffer()
             {
                 if (buffer.Length == 0) return;
-                chunks.Add(MakeChunk(doc, heading, chunks.Count, buffer.ToString()));
+                chunks.Add(MakeChunk(doc, heading, chunks.Count, buffer.ToString(), page));
                 buffer.Clear();
             }
 
             foreach (var block in blocks)
             {
+                if (block[0] == PageMarker)
+                {
+                    // A chunk never spans two pages: close the open one, then switch the page.
+                    FlushBuffer();
+                    page = int.Parse(block[1..], System.Globalization.CultureInfo.InvariantCulture);
+                    continue;
+                }
                 if (IsQuestionEntry(block) && block.Length <= maxChars)
                 {
                     // An FAQ entry is one self-contained fact: it never shares a chunk with its neighbours.
@@ -51,7 +59,7 @@ public static partial class Chunker
                 {
                     FlushBuffer();
                     foreach (var piece in SplitOversized(block, maxChars, overlapChars))
-                        chunks.Add(MakeChunk(doc, heading, chunks.Count, piece));
+                        chunks.Add(MakeChunk(doc, heading, chunks.Count, piece, page));
                 }
                 else if (buffer.Length > 0 && buffer.Length + 2 + block.Length > maxChars)
                 {
@@ -69,14 +77,21 @@ public static partial class Chunker
         return chunks;
     }
 
-    private static Chunk MakeChunk(SourceDocument doc, string heading, int index, string content)
+    /// <summary>
+    /// Sayfalı belgelerde (PDF) çıkarıcı her sayfanın metninden önce tek başına bir satıra "\f&lt;sayfa&gt;" yazar (ADR-0009).
+    /// Bu satır içerik değildir: yalnızca o noktadan sonraki parçaların sayfasını belirler.
+    /// </summary>
+    private const char PageMarker = '\f';
+
+    private static Chunk MakeChunk(SourceDocument doc, string heading, int index, string content, int? page)
     {
         var text = string.IsNullOrEmpty(heading) ? content : $"{heading}\n{content}";
         // The marker is part of the hash, so changing only a document's confidentiality stores its chunks again.
         // Internal chunks hash exactly as before, so existing rows are not embedded again.
-        var hashed = doc.Confidential ? text + "\n\u0001confidential" : text;
+        // The page is part of the hash for the same reason (only when there is one, so markdown hashes stay as they were).
+        var hashed = text + (doc.Confidential ? "\n\u0001confidential" : "") + (page is null ? "" : $"\n\u0002page{page}");
         var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(hashed)));
-        return new Chunk(doc.RelativePath, doc.Category, heading, index, content, hash, doc.Confidential);
+        return new Chunk(doc.RelativePath, doc.Category, heading, index, content, hash, doc.Confidential, page);
     }
 
     private static bool IsQuestionEntry(string block) => QuestionEntry().IsMatch(block);
@@ -126,7 +141,13 @@ public static partial class Chunker
         var current = new List<string>();
         foreach (var line in lines.Append(""))
         {
-            if (string.IsNullOrWhiteSpace(line))
+            if (line.Length > 0 && line[0] == PageMarker)
+            {
+                if (current.Count > 0) blocks.Add(string.Join("\n", current).Trim());
+                current.Clear();
+                blocks.Add(PageMarker + line[1..].Trim());   // not Trim(): a form feed counts as whitespace
+            }
+            else if (string.IsNullOrWhiteSpace(line))
             {
                 if (current.Count > 0) blocks.Add(string.Join("\n", current).Trim());
                 current.Clear();

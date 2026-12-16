@@ -64,9 +64,16 @@ public sealed class RagAnswerer(Retriever retriever, IChatClient chat, double so
             .GroupBy(c => c.Chunk.SourcePath)
             .Where(g => g.Max(c => c.Score) >= best - _sourceScoreWindow - 1e-9)
             .Where(g => route is null || !route.WithheldSources.Contains(g.Key, StringComparer.OrdinalIgnoreCase))   // never seen by the model
-            .Select(g => g.Key)
+            .Select(g => Cite(g.Key, g.Where(c => c.Score >= best - _sourceScoreWindow - 1e-9), messages))
             .ToList();   // GroupBy keeps first-appearance order, i.e. best match first
         return new Answer(text, sources, Grounded: true, language, route);
+    }
+
+    /// <summary>"docs/a.pdf (p. 3, 5)": the pages of the document's chunks that are close to the best match; plain path when it has no pages.</summary>
+    private static string Cite(string path, IEnumerable<RetrievedChunk> relevant, Messages messages)
+    {
+        var pages = relevant.Select(c => c.Chunk.Page).OfType<int>().Distinct().Order().ToList();
+        return pages.Count == 0 ? path : $"{path} ({messages.PageLabel} {string.Join(", ", pages)})";
     }
 
     private const string SensitiveReason = "SENSITIVE_LOCAL";

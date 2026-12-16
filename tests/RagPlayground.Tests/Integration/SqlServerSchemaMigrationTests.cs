@@ -49,7 +49,7 @@ public sealed class SqlServerSchemaMigrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task EnsureSchema_AddsTheConfidentialColumn_AndKeepsOldRows_AsNotConfidential()
+    public async Task EnsureSchema_AddsTheConfidentialAndPageColumns_AndKeepsOldRows()
     {
         var store = new SqlServerChunkStore(Server + Database);
 
@@ -61,5 +61,6 @@ public sealed class SqlServerSchemaMigrationTests : IAsyncLifetime
         var old = Assert.Single(results).Chunk;
         Assert.Equal("old content", old.Content);
         Assert.False(old.Confidential);
+        Assert.Null(old.Page);                                        // old rows have no page
     }
 }

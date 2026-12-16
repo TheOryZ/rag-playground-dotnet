@@ -6,6 +6,7 @@ namespace RagPlayground.Core.Models;
 /// başa eklenir (bkz. <see cref="TextForEmbedding"/>); böylece "24 gün" içeren bir parça, "Annual Leave Policy"
 /// bölümüne ait olduğu bilgisini de taşır.
 /// <see cref="Confidential"/> belgenin gizlilik işaretidir; yönlendirme (ADR-0003) bu parçanın buluta gidip gitmeyeceğine buna göre karar verir.
+/// <see cref="Page"/>: parçanın BAŞLADIĞI sayfa (PDF gibi sayfalı belgelerde; yoksa null). Bir parça iki sayfaya yayılmaz; kaynak gösterimi için kullanılır.
 /// </summary>
 public sealed record Chunk(
     string SourcePath,
@@ -14,7 +15,8 @@ public sealed record Chunk(
     int Index,
     string Content,
     string ContentHash,
-    bool Confidential = false)
+    bool Confidential = false,
+    int? Page = null)
 {
     /// <summary>Embedding modeline gönderilen ve yanıtlayan modele gösterilen metin.</summary>
     public string TextForEmbedding => string.IsNullOrEmpty(Heading) ? Content : $"{Heading}\n{Content}";

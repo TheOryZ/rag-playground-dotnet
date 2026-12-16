@@ -260,4 +260,64 @@ public class ChunkerTests(ITestOutputHelper output)
 
         Assert.Equal(2, Chunker.Split(new SourceDocument("sss.md", "x", text)).Count);
     }
+
+    // ---- pages (PDF): the extractor puts "\f<page>" on a line of its own before each page's text (ADR-0009)
+    private static IReadOnlyList<Chunk> SplitPages(string text) => Chunker.Split(new SourceDocument("docs/a.pdf", "docs", text));
+
+    [Fact]
+    public void PageMarkers_SetThePageOfEachChunk_AndNeverAppearInTheText()
+    {
+        var chunks = SplitPages("# Guide\n\n\f1\n\nFirst page text.\n\n\f2\n\nSecond page text.");
+
+        Assert.Equal([1, 2], chunks.Select(c => c.Page));
+        Assert.Equal(["First page text.", "Second page text."], chunks.Select(c => c.Content));
+        Assert.All(chunks, c => Assert.DoesNotContain('\f', c.TextForEmbedding));
+    }
+
+    [Fact]
+    public void AChunk_NeverSpansTwoPages_EvenWhenBothWouldFitInOneChunk()
+    {
+        var chunks = SplitPages("\f1\n\nShort one.\n\n\f2\n\nShort two.");
+
+        Assert.Equal(2, chunks.Count);
+    }
+
+    [Fact]
+    public void TheHeading_IsKept_AcrossAPageBreak_AndAHeadingOnALaterPageIsNotAppliedBackwards()
+    {
+        var chunks = SplitPages("\f1\n\n# Leave\n\nOn page one.\n\n\f2\n\nStill leave.\n\n## Carry-over\n\nNew rule.");
+
+        Assert.Equal(["Leave", "Leave", "Leave > Carry-over"], chunks.Select(c => c.Heading));
+        Assert.Equal([1, 2, 2], chunks.Select(c => c.Page));
+    }
+
+    [Fact]
+    public void AnOversizedBlock_OnAPage_GivesAllItsPiecesThatPage()
+    {
+        var sentences = string.Join(" ", Enumerable.Range(0, 40).Select(i => $"This is sentence number {i} of a long paragraph."));
+
+        var chunks = SplitPages($"\f4\n\n{sentences}");
+
+        Assert.True(chunks.Count > 1);
+        Assert.All(chunks, c => Assert.Equal(4, c.Page));
+    }
+
+    [Fact]
+    public void WithoutMarkers_ThePageIsNull()
+    {
+        Assert.All(Chunker.Split(new SourceDocument("a.md", "x", "# T\n\nText.")), c => Assert.Null(c.Page));
+    }
+
+    [Fact]
+    public void TheSameText_OnAnotherPage_HasAnotherHash_SoTheStoredPageIsUpdated()
+    {
+        var onTwo = SplitPages("\f2\n\nSame text.").Single();
+        var onThree = SplitPages("\f3\n\nSame text.").Single();
+
+        Assert.NotEqual(onTwo.ContentHash, onThree.ContentHash);
+    }
+
+    [Fact]
+    public void ChunkIndexes_AreContinuousAcrossPages() =>
+        Assert.Equal([0, 1, 2], SplitPages("\f1\n\nA.\n\n\f2\n\nB.\n\n\f3\n\nC.").Select(c => c.Index));
 }

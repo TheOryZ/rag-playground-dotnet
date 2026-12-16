@@ -69,7 +69,7 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<IChunkStore>(),
             sp.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>(),
             maxChars, overlapChars,
-            [new RagPlayground.Infrastructure.Documents.DocxExtractor()]));
+            [new RagPlayground.Infrastructure.Documents.DocxExtractor(), new RagPlayground.Infrastructure.Documents.PdfExtractor()]));
         return services;
     }
 }

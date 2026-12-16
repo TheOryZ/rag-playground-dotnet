@@ -16,7 +16,7 @@ public static class CliApp
 
     private const string Usage = """
         Usage:
-          ingest [folder]      Load documents (.md, .docx) into the database (default: data/kestrel-haul)
+          ingest [folder]      Load documents (.md, .docx, .pdf with a text layer) into the database (default: data/kestrel-haul)
           ask "<question>"     Answer a question from the documents
           ask                  Interactive mode: type questions, finish with an empty line
         """;

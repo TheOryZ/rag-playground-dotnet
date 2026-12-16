@@ -13,6 +13,7 @@ BEGIN
         Content     nvarchar(max) NOT NULL,
         ContentHash char(64)      NOT NULL,
         Confidential bit          NOT NULL CONSTRAINT DF_Chunks_Confidential DEFAULT 0,
+        Page        int           NULL,
         Embedding   vector({{DIMENSIONS}}) NOT NULL,
         CONSTRAINT UQ_Chunks_Source_Index UNIQUE (SourcePath, ChunkIndex)
     );
@@ -23,3 +24,6 @@ END
 IF COL_LENGTH(N'dbo.Chunks', N'Confidential') IS NULL
     ALTER TABLE dbo.Chunks ADD Confidential bit NOT NULL CONSTRAINT DF_Chunks_Confidential DEFAULT 0;
 
+-- Tables created before page numbers existed (PDF support): add the column. Old rows have no page.
+IF COL_LENGTH(N'dbo.Chunks', N'Page') IS NULL
+    ALTER TABLE dbo.Chunks ADD Page int NULL;
