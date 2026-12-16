@@ -13,8 +13,14 @@ public static class DocumentLoader
 {
     private const string SidecarSuffix = ".meta";
 
-    /// <summary><paramref name="root"/> altındaki belgeleri kararlı (ordinal) sırayla yükler.</summary>
-    public static IReadOnlyList<SourceDocument> LoadDirectory(string root, IEnumerable<IDocumentExtractor>? extractors = null)
+    /// <summary>
+    /// <paramref name="root"/> altındaki belgeleri kararlı (ordinal) sırayla yükler.
+    /// <paramref name="onUnreadable"/> verilirse, çıkarıcının OKUYAMADIĞI dosya (taranmış PDF, bozuk dosya) atlanır ve (yol, neden) ile bildirilir;
+    /// verilmezse yükleme durur (varsayılan). Gizlilik hataları (bozuk veya eşleşmeyen yan dosya, bozuk üst bilgi) her durumda yüklemeyi durdurur:
+    /// "atla" yalnızca okuma hatası içindir, gizlilik kararı için değil.
+    /// </summary>
+    public static IReadOnlyList<SourceDocument> LoadDirectory(
+        string root, IEnumerable<IDocumentExtractor>? extractors = null, Action<string, string>? onUnreadable = null)
     {
         if (!Directory.Exists(root))
             throw new DirectoryNotFoundException($"Document folder not found: {root}");
@@ -50,7 +56,16 @@ public static class DocumentLoader
                     withSidecar.Add(relative + SidecarSuffix);
                     confidential = FrontMatter.ParseSidecar(File.ReadAllText(full + SidecarSuffix), relative + SidecarSuffix);
                 }
-                documents.Add(new SourceDocument(relative, category, Extract(extractor, full, relative), confidential));
+                string text;
+                try { text = extractor.Extract(full); }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    if (onUnreadable is null)
+                        throw new InvalidOperationException($"{relative}: could not read this file ({ex.Message}).", ex);
+                    onUnreadable(relative, ex.Message);
+                    continue;
+                }
+                documents.Add(new SourceDocument(relative, category, text, confidential));
             }
         }
 
@@ -64,13 +79,4 @@ public static class DocumentLoader
     }
 
     private static bool IsSidecar(string relative) => relative.EndsWith(SidecarSuffix, StringComparison.OrdinalIgnoreCase);
-
-    private static string Extract(IDocumentExtractor extractor, string fullPath, string relative)
-    {
-        try { return extractor.Extract(fullPath); }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            throw new InvalidOperationException($"{relative}: could not read this file ({ex.Message}).", ex);
-        }
-    }
 }

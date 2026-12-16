@@ -191,4 +191,57 @@ public sealed class DocumentLoaderTests : IDisposable
         Assert.Contains("hr/broken.docx", ex.Message);
         Assert.IsType<IOException>(ex.InnerException);
     }
+
+    // ---- optional: skip unreadable files instead of stopping the load
+    private IReadOnlyList<SourceDocument> LoadSkipping(List<(string Path, string Reason)> skipped, params IDocumentExtractor[] extractors) =>
+        DocumentLoader.LoadDirectory(_root, extractors, (path, reason) => skipped.Add((path, reason)));
+
+    [Fact]
+    public void WithACallback_AnUnreadableFileIsSkippedAndReported_AndTheRestIsLoaded()
+    {
+        Write("a.md", "# A");
+        Write("hr/broken.docx", "binary");
+        Write("hr/fine.docx", "binary");
+        var skipped = new List<(string Path, string Reason)>();
+        var extractor = new FakeExtractor(extract: path => Path.GetFileName(path) == "broken.docx" ? throw new IOException("no text layer") : "# Ok");
+
+        var docs = LoadSkipping(skipped, extractor);
+
+        Assert.Equal(["a.md", "hr/fine.docx"], docs.Select(d => d.RelativePath));
+        var one = Assert.Single(skipped);
+        Assert.Equal("hr/broken.docx", one.Path);
+        Assert.Contains("no text layer", one.Reason);
+    }
+
+    [Fact]
+    public void WithACallback_ABrokenSidecarIsStillFatal_BecauseItIsAConfidentialityError()
+    {
+        Write("hr/salary.docx", "binary");
+        Write("hr/salary.docx.meta", "---\nconfidentiality: confidencial\n---\n");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => LoadSkipping([], new FakeExtractor()));
+
+        Assert.Contains("salary.docx.meta", ex.Message);
+    }
+
+    [Fact]
+    public void WithACallback_AnOrphanSidecarIsStillFatal()
+    {
+        Write("hr/salery.docx.meta", "---\nconfidentiality: confidential\n---\n");
+
+        Assert.Throws<InvalidOperationException>(() => LoadSkipping([], new FakeExtractor()));
+    }
+
+    [Fact]
+    public void ASkippedFile_WithAValidSidecar_DoesNotMakeTheSidecarAnOrphan()
+    {
+        Write("hr/broken.docx", "binary");
+        Write("hr/broken.docx.meta", "---\nconfidentiality: confidential\n---\n");
+        var skipped = new List<(string Path, string Reason)>();
+
+        var docs = LoadSkipping(skipped, new FakeExtractor(extract: _ => throw new IOException("unreadable")));
+
+        Assert.Empty(docs);
+        Assert.Single(skipped);
+    }
 }

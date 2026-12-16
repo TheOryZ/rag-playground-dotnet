@@ -16,7 +16,10 @@ public static class CliApp
 
     private const string Usage = """
         Usage:
-          ingest [folder]      Load documents (.md, .docx, .pdf with a text layer) into the database (default: data/kestrel-haul)
+          ingest [folder] [--skip-unreadable]
+                               Load documents (.md, .docx, .pdf with a text layer) into the database (default: data/kestrel-haul).
+                               A file that cannot be read (for example a scanned PDF) stops the load, unless --skip-unreadable
+                               is given: then it is skipped and listed.
           ask "<question>"     Answer a question from the documents
           ask                  Interactive mode: type questions, finish with an empty line
         """;
@@ -35,7 +38,7 @@ public static class CliApp
         {
             return args[0].ToLowerInvariant() switch
             {
-                "ingest" => await IngestAsync(args.ElementAtOrDefault(1) ?? DefaultDataFolder, output, services, ct),
+                "ingest" => await IngestAsync(args.Skip(1).ToArray(), output, error, services, ct),
                 "ask" => await AskAsync(args.Skip(1).ToArray(), input, output, services, ct),
                 _ => Unknown(args[0], error)
             };
@@ -54,12 +57,31 @@ public static class CliApp
         return 2;
     }
 
-    private static async Task<int> IngestAsync(string folder, TextWriter output, IServiceProvider services, CancellationToken ct)
+    private const string SkipUnreadableOption = "--skip-unreadable";
+
+    private static async Task<int> IngestAsync(string[] args, TextWriter output, TextWriter error, IServiceProvider services, CancellationToken ct)
     {
+        var unknown = args.FirstOrDefault(a => a.StartsWith("--", StringComparison.Ordinal) && a != SkipUnreadableOption);
+        if (unknown is not null)
+        {
+            error.WriteLine($"Unknown option '{unknown}'. Supported: {SkipUnreadableOption}.");
+            error.WriteLine(Usage);
+            return 2;
+        }
+        var skipUnreadable = args.Contains(SkipUnreadableOption);
+        var folder = args.FirstOrDefault(a => a != SkipUnreadableOption) ?? DefaultDataFolder;
+
+        var skipped = new List<(string Path, string Reason)>();
         var watch = Stopwatch.StartNew();
         await services.GetRequiredService<Core.Retrieval.IChunkStore>().EnsureSchemaAsync(ct);
-        var result = await services.GetRequiredService<IngestionService>().IngestAsync(folder, ct);
+        var result = await services.GetRequiredService<IngestionService>().IngestAsync(
+            folder, ct, skipUnreadable ? (path, reason) => skipped.Add((path, reason)) : null);
         output.WriteLine($"Ingested {result.Documents} documents, {result.Chunks} chunks ({result.Skipped} unchanged) in {watch.Elapsed.TotalSeconds:F1}s.");
+        if (skipped.Count > 0)
+        {
+            output.WriteLine($"Skipped {skipped.Count} unreadable file(s):");
+            foreach (var (path, reason) in skipped) output.WriteLine($"  - {path}: {reason.ReplaceLineEndings(" ")}");
+        }
         return 0;
     }
 

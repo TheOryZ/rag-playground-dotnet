@@ -22,9 +22,10 @@ public sealed class IngestionService(
     int overlapChars = 100,
     IReadOnlyList<IDocumentExtractor>? extractors = null)
 {
-    public async Task<IngestionResult> IngestAsync(string root, CancellationToken ct)
+    /// <param name="onUnreadable">Verilirse okunamayan dosyalar atlanır ve (yol, neden) ile bildirilir; verilmezse ilk okunamayan dosyada yükleme durur.</param>
+    public async Task<IngestionResult> IngestAsync(string root, CancellationToken ct, Action<string, string>? onUnreadable = null)
     {
-        var documents = DocumentLoader.LoadDirectory(root, extractors);
+        var documents = DocumentLoader.LoadDirectory(root, extractors, onUnreadable);
         int totalChunks = 0, skipped = 0;
 
         foreach (var document in documents)

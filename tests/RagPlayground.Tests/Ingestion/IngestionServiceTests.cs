@@ -132,4 +132,38 @@ public sealed class IngestionServiceTests : IDisposable
         await Assert.ThrowsAsync<DirectoryNotFoundException>(() =>
             _service.IngestAsync(Path.Combine(_root, "nope"), default));
     }
+
+    private sealed class ThrowingExtractor : IDocumentExtractor
+    {
+        public string Extension => ".bad";
+        public string Extract(string path) => throw new IOException("cannot be read");
+    }
+
+    [Fact]
+    public async Task AnUnreadableFile_StopsTheIngest_ByDefault()
+    {
+        Write("a.md", "# A\n\nText.");
+        Write("scan.bad", "x");
+        var service = new IngestionService(_store, _embedder, extractors: [new ThrowingExtractor()]);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => service.IngestAsync(_root, default));
+
+        Assert.Contains("scan.bad", ex.Message);
+        Assert.Empty(_store.Chunks);
+    }
+
+    [Fact]
+    public async Task WithTheCallback_AnUnreadableFileIsReported_AndEverythingElseIsIngested()
+    {
+        Write("a.md", "# A\n\nText.");
+        Write("scan.bad", "x");
+        var service = new IngestionService(_store, _embedder, extractors: [new ThrowingExtractor()]);
+        var skipped = new List<string>();
+
+        var result = await service.IngestAsync(_root, default, (path, reason) => skipped.Add($"{path}: {reason}"));
+
+        Assert.Equal(1, result.Documents);
+        Assert.Single(_store.Chunks);
+        Assert.Contains("scan.bad", Assert.Single(skipped));
+    }
 }

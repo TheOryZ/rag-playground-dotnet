@@ -26,7 +26,7 @@ public sealed class CliAppTests : IDisposable
         services.AddSingleton<IChunkStore>(_store);
         services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(_embedder);
         services.AddSingleton<IChatClient>(_chat);
-        services.AddSingleton(sp => new IngestionService(_store, _embedder));
+        services.AddSingleton(sp => new IngestionService(_store, _embedder, extractors: [new FailingExtractor()]));
         services.AddSingleton(sp => new RagAnswerer(new Retriever(_store, _embedder), _chat));
         _services = services.BuildServiceProvider();
     }
@@ -84,6 +84,57 @@ public sealed class CliAppTests : IDisposable
         await Run(["ingest", _root]);
 
         Assert.Contains("1 documents, 1 chunks (1 unchanged)", _out.ToString());
+    }
+
+    private sealed class FailingExtractor : IDocumentExtractor
+    {
+        public string Extension => ".bad";
+        public string Extract(string path) => throw new IOException("the PDF has no readable text layer");
+    }
+
+    private void UnreadableAndReadable()
+    {
+        File.WriteAllText(Path.Combine(_root, "a.md"), "# A\n\none");
+        File.WriteAllText(Path.Combine(_root, "scan.bad"), "x");
+    }
+
+    [Fact]
+    public async Task Ingest_AnUnreadableFile_StopsTheIngest_ByDefault()
+    {
+        UnreadableAndReadable();
+
+        var code = await Run(["ingest", _root]);
+
+        Assert.Equal(1, code);
+        Assert.Contains("scan.bad", _err.ToString());
+        Assert.Empty(_store.Chunks);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Ingest_SkipUnreadable_IngestsTheRest_AndListsTheSkippedFiles(bool flagFirst)
+    {
+        UnreadableAndReadable();
+
+        var code = await Run(flagFirst ? ["ingest", "--skip-unreadable", _root] : ["ingest", _root, "--skip-unreadable"]);
+
+        Assert.Equal(0, code);
+        var output = _out.ToString();
+        Assert.Contains("1 documents, 1 chunks", output);
+        Assert.Contains("Skipped 1 unreadable file", output);
+        Assert.Contains("scan.bad", output);
+        Assert.Contains("no readable text layer", output);
+    }
+
+    [Fact]
+    public async Task Ingest_AnUnknownOption_PrintsUsage_AndReturns2()
+    {
+        var code = await Run(["ingest", _root, "--frobnicate"]);
+
+        Assert.Equal(2, code);
+        Assert.Contains("--frobnicate", _err.ToString());
+        Assert.Contains("--skip-unreadable", _err.ToString());
     }
 
     [Fact]
