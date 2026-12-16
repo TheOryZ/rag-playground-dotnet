@@ -13,6 +13,8 @@ namespace RagPlayground.Core.Ingestion;
 ///    parçalar örtüşür (bütün cümlelerle, en çok <c>overlapChars</c> kadar; hiçbir tam cümle sığmazsa son cümlenin
 ///    kuyruğuyla, kelime sınırından kesilerek).
 ///    Örtüşme hiçbir zaman başlık veya paragraf sınırını aşmaz; oralarda bağlamı zaten başlık taşır.
+/// 0) "**Soru?** cevap" biçimindeki SSS girdisi (kalın, soru işaretiyle biten bir cümleyle başlayan paragraf) her zaman kendi parçasıdır;
+///    komşu paragraflarla birleştirilmez, böylece her parça tek bir konuyu taşır ve arama o konuyu bulabilir.
 /// Bilinen sınırlar: kod bloklarındaki '#' satırları başlık sayılır; çok büyük bir liste veya tablo
 /// satır sonları yerine boşlukla yeniden birleştirilir. Boyutlar token değil karakterle ölçülür.
 /// </summary>
@@ -38,7 +40,14 @@ public static partial class Chunker
 
             foreach (var block in blocks)
             {
-                if (block.Length > maxChars)
+                if (IsQuestionEntry(block) && block.Length <= maxChars)
+                {
+                    // An FAQ entry is one self-contained fact: it never shares a chunk with its neighbours.
+                    FlushBuffer();
+                    buffer.Append(block);
+                    FlushBuffer();
+                }
+                else if (block.Length > maxChars)
                 {
                     FlushBuffer();
                     foreach (var piece in SplitOversized(block, maxChars, overlapChars))
@@ -69,6 +78,12 @@ public static partial class Chunker
         var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(hashed)));
         return new Chunk(doc.RelativePath, doc.Category, heading, index, content, hash, doc.Confidential);
     }
+
+    private static bool IsQuestionEntry(string block) => QuestionEntry().IsMatch(block);
+
+    // "**Question text?** answer": a paragraph that starts with a bold sentence ending in a question mark.
+    [GeneratedRegex(@"^\*\*[^*\n]+\?\*\*")]
+    private static partial Regex QuestionEntry();
 
     [GeneratedRegex(@"^(#{1,6})\s+(.+?)\s*#*\s*$")]
     private static partial Regex HeadingRegex();

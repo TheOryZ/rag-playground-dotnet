@@ -220,4 +220,44 @@ public class ChunkerTests(ITestOutputHelper output)
 
         Assert.Equal(expected, chunk.ContentHash);
     }
+
+    private const string Faq = "# FAQ\n\n**What are the hours?** 08:00 to 20:00.\n\n**How big may a parcel be?** **120 x 80 x 80 cm**.\n\n**Do you deliver to pickup points?** Yes, for **7 days**.";
+
+    [Fact]
+    public void EachQuestionAnswerEntry_BecomesItsOwnChunk()
+    {
+        var chunks = Chunker.Split(new SourceDocument("faq.md", "customer", Faq));
+
+        Assert.Equal(3, chunks.Count);
+        Assert.StartsWith("**What are the hours?**", chunks[0].Content);
+        Assert.StartsWith("**How big may a parcel be?**", chunks[1].Content);
+        Assert.StartsWith("**Do you deliver to pickup points?**", chunks[2].Content);
+        Assert.All(chunks, c => Assert.Equal("FAQ", c.Heading));
+    }
+
+    [Fact]
+    public void QuestionEntries_DoNotMergeWithNormalParagraphsAround_Them()
+    {
+        var text = "# FAQ\n\nIntro paragraph.\n\n**Is it open?** Yes.\n\nClosing paragraph.";
+
+        var chunks = Chunker.Split(new SourceDocument("faq.md", "x", text));
+
+        Assert.Equal(new[] { "Intro paragraph.", "**Is it open?** Yes.", "Closing paragraph." }, chunks.Select(c => c.Content));
+    }
+
+    [Fact]
+    public void BoldTextThatIsNotAQuestion_StillMergesNormally()
+    {
+        var text = "# T\n\n**Note:** first.\n\nSecond paragraph.";
+
+        Assert.Single(Chunker.Split(new SourceDocument("a.md", "x", text)));
+    }
+
+    [Fact]
+    public void ATurkishQuestionEntry_IsDetectedToo()
+    {
+        var text = "# SSS\n\n**Destek saatleri nedir?** 08:00-20:00.\n\n**Evde değilsem ne olur?** Yeniden denenir.";
+
+        Assert.Equal(2, Chunker.Split(new SourceDocument("sss.md", "x", text)).Count);
+    }
 }
