@@ -32,7 +32,8 @@ public sealed class ConfidentialityEndToEndTests(RetrievalEndToEndFixture fixtur
     public void TheDataset_MarksExactlyTheTwoConfidentialDocuments()
     {
         var root = GoldenQuestions.RepoRoot();
-        var marked = RagPlayground.Core.Ingestion.DocumentLoader.LoadDirectory(Path.Combine(root, "data", "kestrel-haul"))
+        var marked = RagPlayground.Core.Ingestion.DocumentLoader.LoadDirectory(Path.Combine(root, "data", "kestrel-haul"),
+                [new RagPlayground.Infrastructure.Documents.DocxExtractor(), new RagPlayground.Infrastructure.Documents.PdfExtractor()])
             .Where(d => d.Confidential).Select(d => d.RelativePath).Order().ToArray();
 
         Assert.Equal(ConfidentialSources, marked);

@@ -1,5 +1,5 @@
 {
-  "description": "Seed of the Q2 evaluation set. Answerable questions name the source document and facts that must appear in a correct answer; unrelated questions must be refused. questionTr is a Turkish version for the multilingual retrieval comparison (to be reviewed by a native speaker).",
+  "description": "Seed of the Q2 evaluation set (markdown, one Word and one PDF source). Answerable questions name the source document and facts that must appear in a correct answer; unrelated questions must be refused. questionTr is a Turkish version for the multilingual retrieval comparison (to be reviewed by a native speaker).",
   "answerable": [
     { "id": "leave-5y",   "question": "How many annual leave days do I get after 5 years of service?", "questionTr": "5 yıllık hizmetten sonra yılda kaç gün yıllık iznim olur?", "expectedSource": "hr/annual-leave-policy.md", "expectedFacts": ["24"] },
     { "id": "fuel",       "question": "What is the fuel surcharge?", "questionTr": "Yakıt ek ücreti yüzde kaç?", "expectedSource": "customer/pricing-and-surcharges.md", "expectedFacts": ["7.5"] },
@@ -8,7 +8,11 @@
     { "id": "tms-rto",    "question": "What is the recovery time objective for the TMS?", "questionTr": "TMS için kurtarma süresi hedefi (RTO) nedir?", "expectedSource": "operations/business-continuity-plan.md", "expectedFacts": ["four hours"] },
     { "id": "insurance",  "question": "How much liability insurance must a subcontractor carry?", "questionTr": "Bir taşeron en az ne kadar taşıyıcı sorumluluk sigortası taşımalıdır?", "expectedSource": "compliance/subcontractor-carrier-handbook.md", "expectedFacts": ["1 million"] },
     { "id": "rest",       "question": "How long does a driver have to rest each day?", "questionTr": "Bir sürücü her gün en az ne kadar dinlenmelidir?", "expectedSource": "hr/driver-working-hours.md", "expectedFacts": ["11 hours"] },
-    { "id": "forklift",   "question": "What is the forklift speed limit indoors?", "questionTr": "Depo içinde forklift hız sınırı nedir?", "expectedSource": "safety/warehouse-safety-rules.md", "expectedFacts": ["10 km/h"] }
+    { "id": "forklift",   "question": "What is the forklift speed limit indoors?", "questionTr": "Depo içinde forklift hız sınırı nedir?", "expectedSource": "safety/warehouse-safety-rules.md", "expectedFacts": ["10 km/h"] },
+    { "id": "cafeteria",  "question": "When does the depot cafeteria open?", "questionTr": "Depo kafeteryası saat kaçta açılır?", "expectedSource": "operations/depot-facilities-guide.docx", "expectedFacts": ["07:45"] },
+    { "id": "parking-b",  "question": "How many hours may a visitor stay in parking zone B?", "questionTr": "B park bölgesinde bir ziyaretçi en fazla kaç saat kalabilir?", "expectedSource": "operations/depot-facilities-guide.docx", "expectedFacts": ["4 hours"] },
+    { "id": "locker-large", "question": "What is the maximum weight for a large parcel locker?", "questionTr": "Büyük paket dolabı için azami ağırlık nedir?", "expectedSource": "customer/parcel-locker-guide.pdf", "expectedFacts": ["20 kg"] },
+    { "id": "locker-code", "question": "How long is the locker collection code valid?", "questionTr": "Dolap teslim alma kodu ne kadar süre geçerlidir?", "expectedSource": "customer/parcel-locker-guide.pdf", "expectedFacts": ["48 hours"] }
   ],
   "unrelated": [
     { "id": "france",  "question": "What is the capital of France?", "questionTr": "Fransa'nın başkenti neresidir?" },

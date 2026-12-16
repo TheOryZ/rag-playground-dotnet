@@ -25,6 +25,10 @@ public sealed class RagAnswerGoldenTests(RetrievalEndToEndFixture fixture, ITest
         ["insurance"] = ["1 million", "1,000,000", "1M", "1 milyon", "1.000.000"],
         ["rest"] = ["11 hours", "11 saat"],
         ["forklift"] = ["10 km/h", "10 km/s", "10 km/sa"],
+        ["cafeteria"] = ["07:45", "7:45"],
+        ["parking-b"] = ["4 hours", "four hours", "4 saat", "dört saat"],
+        ["locker-large"] = ["20 kg"],
+        ["locker-code"] = ["48 hours", "48 saat"],
     };
 
     private RagAnswerer Answerer() => new(

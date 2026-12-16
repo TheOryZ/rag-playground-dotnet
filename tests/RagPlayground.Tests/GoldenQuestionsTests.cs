@@ -20,7 +20,8 @@ public class GoldenQuestionsTests
     [Fact]
     public void EveryAnswerableQuestion_PointsToAnExistingDocumentThatContainsTheExpectedFact()
     {
-        var docs = DocumentLoader.LoadDirectory(Path.Combine(RepoRoot(), "data", "kestrel-haul"))
+        var docs = DocumentLoader.LoadDirectory(Path.Combine(RepoRoot(), "data", "kestrel-haul"),
+                [new RagPlayground.Infrastructure.Documents.DocxExtractor(), new RagPlayground.Infrastructure.Documents.PdfExtractor()])
             .ToDictionary(d => d.RelativePath, d => d.Text);
 
         foreach (var q in Load().GetProperty("answerable").EnumerateArray())

@@ -31,7 +31,8 @@ public sealed class RetrievalEndToEndFixture : IAsyncLifetime
         await OllamaPreflight.CheckAsync(Ollama, http, default);
         await SqlServerChunkStore.EnsureDatabaseAsync(ConnectionString, default);
         await Store.EnsureSchemaAsync(default);
-        Ingested = await new IngestionService(Store, Embedder).IngestAsync(FindDatasetRoot(), default);
+        Ingested = await new IngestionService(Store, Embedder, extractors: [new RagPlayground.Infrastructure.Documents.DocxExtractor(), new RagPlayground.Infrastructure.Documents.PdfExtractor()])
+            .IngestAsync(FindDatasetRoot(), default);
     }
 
     public async Task DisposeAsync()
@@ -88,7 +89,7 @@ public sealed class RetrievalEndToEndTests(RetrievalEndToEndFixture fixture, ITe
     public void Dataset_WasIngested()
     {
         output.WriteLine($"ingested: {fixture.Ingested}");
-        Assert.Equal(24, fixture.Ingested.Documents);   // 22 internal + 2 confidential (HR salary bands, disciplinary log)
+        Assert.Equal(26, fixture.Ingested.Documents);   // 22 internal markdown + 2 confidential markdown (HR) + 1 Word + 1 PDF
         Assert.True(fixture.Ingested.Chunks >= 60);
     }
 
