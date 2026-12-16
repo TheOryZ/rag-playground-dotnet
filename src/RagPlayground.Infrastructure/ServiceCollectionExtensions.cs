@@ -1,4 +1,6 @@
 using Microsoft.Extensions.AI;
+using RagPlayground.Core.Routing;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RagPlayground.Core.Answering;
@@ -32,7 +34,20 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton(ollama);
         services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(_ => OllamaClients.CreateEmbeddingGenerator(ollama));
-        services.AddSingleton<IChatClient>(_ => OllamaClients.CreateChatClient(ollama));
+        var routing = new RoutingOptions(
+            configuration.GetSection("Routing:ConfidentialCategories").Get<string[]>() ?? [],
+            configuration.GetSection("Routing:ConfidentialSources").Get<string[]>() ?? [],
+            configuration.GetValue("Routing:NonEnglishToHosted", true),
+            configuration.GetValue("Routing:MultiDocumentSources", 3),
+            configuration.GetValue("Routing:MaxLocalContextChars", 6000),
+            configuration.GetValue("Routing:StrongMatchScore", 0.60));
+        services.AddSingleton(routing);
+        services.AddSingleton(new ModelRouter(routing));
+        // No hosted model is registered yet (Task 8), so every decision resolves to the local model; confidential
+        // content and the rules are already enforced here.
+        services.AddSingleton<IChatClient>(sp => new ModelRoutingChatClient(
+            OllamaClients.CreateChatClient(ollama), hosted: null, sp.GetRequiredService<ModelRouter>(),
+            sp.GetService<ILogger<ModelRoutingChatClient>>()));
         services.AddSingleton<IChunkStore>(_ => new SqlServerChunkStore(connectionString, ollama.EmbeddingDimensions));
         services.AddSingleton(sp => new Retriever(
             sp.GetRequiredService<IChunkStore>(),

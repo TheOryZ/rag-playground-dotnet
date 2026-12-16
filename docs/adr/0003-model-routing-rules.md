@@ -69,3 +69,17 @@ A manual test showed a confident wrong answer in Turkish ("5 yıllık hizmetten 
 
 Same 8 Turkish questions, 3 runs each, llama3.2:3b: **English documents 12 of 24 correct, 12 refused, 0 wrong; Turkish documents 18 of 24 correct, 6 refused, 0 wrong.** Fuel surcharge and parcel weight, which failed on English documents, were answered correctly. Leave after 5 years (a range question) and daily rest were refused in both setups, so those are model limits, not language. Caveats: only the 8 answer documents were translated (by Claude, not reviewed by a native speaker), 14 distractor documents stayed English, the questions were written by the same author as the translations (shared wording makes matching easier), and 8 questions are a small sample.
 
+## Implementation notes: rules 1-6 (2026-12-16)
+
+`ModelRouter` (Core, pure, no I/O) implements rules 1, 3, 4, 5 and 6 in the order above; rule 2 (embeddings always local) holds because only the chat client is routed; rule 7 stays deferred. `ModelRoutingChatClient` (Infrastructure, a MEAI `DelegatingChatClient`) applies the decision. The chat client only sees messages, so `RagAnswerer` passes the question and chunks as a `ChatRoutingContext` in `ChatOptions.AdditionalProperties`; the context is removed before the call reaches the model client.
+
+Reason codes: `SENSITIVE_LOCAL`, `LOCAL_UNAVAILABLE_BLOCKED`, `FALLBACK_HOSTED`, `NO_PROVIDER_AVAILABLE`, `QUOTA_LOCAL`, `BATCH_LOCAL`, `LANGUAGE_HOSTED`, `COMPLEX_HOSTED`, `WEAK_MATCH_HOSTED`, `SIMPLE_LOCAL`, `NO_CONTEXT_LOCAL`. A blocked decision throws `RoutingBlockedException`; the request never silently goes elsewhere.
+
+Decisions the draft left open:
+- **Confidential means "one retrieved chunk is confidential"**, by category (`Routing:ConfidentialCategories`, default `hr`) or source path (`Routing:ConfidentialSources`). Matching ignores case and slash direction. Personal data inside the *question* is not detected.
+- **Rule 3 detail:** local down + hosted available = `FALLBACK_HOSTED`; local down + hosted unavailable = blocked; hosted out of quota or not configured = `QUOTA_LOCAL`. A failing local call at run time (not a cancellation) is retried once on hosted unless the content is confidential. Streaming has no run-time fallback.
+- **Rule 6 thresholds (first guesses, to be validated in Q2):** 3 or more distinct documents, or more than 6000 characters of context, = `COMPLEX_HOSTED`; best score below 0.60 = `WEAK_MATCH_HOSTED`. Tool calls are not routed yet because there are no tools.
+- **Rule 5 can be switched off** (`Routing:NonEnglishToHosted`): with Turkish documents the local model answered Turkish questions much better (12 -> 18 of 24 correct), so "non-English means hosted" needs measuring before it is trusted.
+- **No hosted model is registered yet** (Task 8), so today every decision resolves to the local model (`QUOTA_LOCAL`); the confidentiality rule is already enforced.
+- Naming: `Microsoft.Extensions.AI` already contains an abstract `RoutingChatClient`, so ours is `ModelRoutingChatClient`.
+

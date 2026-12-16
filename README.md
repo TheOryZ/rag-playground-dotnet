@@ -30,3 +30,8 @@ Settings live in `src/RagPlayground.Cli/appsettings.json`; override with environ
 
 ## Status
 Work in progress. Architecture decisions are recorded in [`docs/adr`](docs/adr).
+
+## Model routing
+
+Each answer goes through `ModelRoutingChatClient`, which picks the local (Ollama) or a hosted model by rule: confidential documents (`Routing:ConfidentialCategories`, `Routing:ConfidentialSources`) never leave the machine, then provider health and quota, batch work, language and complexity ([ADR-0003](docs/adr/0003-model-routing-rules.md)). The hosted model (Gemini) is not connected yet, so all answers currently use the local model. Thresholds are first guesses and will be validated with the Q2 evaluation set.
+

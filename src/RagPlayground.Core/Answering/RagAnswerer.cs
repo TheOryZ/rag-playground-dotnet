@@ -1,4 +1,5 @@
 using Microsoft.Extensions.AI;
+using RagPlayground.Core.Routing;
 using RagPlayground.Core.Retrieval;
 
 namespace RagPlayground.Core.Answering;
@@ -27,7 +28,6 @@ public sealed class RagAnswerer(Retriever retriever, IChatClient chat, double so
         : throw new ArgumentOutOfRangeException(nameof(sourceScoreWindow), "The window cannot be negative.");
 
     // Temperature 0: same question and same documents should give (nearly) the same answer.
-    private static readonly ChatOptions Options = new() { Temperature = 0f };
 
     public async Task<Answer> AskAsync(string question, CancellationToken ct)
     {
@@ -38,7 +38,8 @@ public sealed class RagAnswerer(Retriever retriever, IChatClient chat, double so
         var chunks = await retriever.RetrieveAsync(question, ct);
         if (chunks.Count == 0) return NotGrounded(messages.NotInDocuments, language);
 
-        var response = await chat.GetResponseAsync(PromptBuilder.Build(question, chunks), Options, ct);
+        var response = await chat.GetResponseAsync(PromptBuilder.Build(question, chunks),
+            new ChatRoutingContext(question, chunks).ApplyTo(new ChatOptions { Temperature = 0f }), ct);
         var text = response.Text.Trim();
 
         if (text.Length == 0) return NotGrounded(messages.EmptyAnswer, language);

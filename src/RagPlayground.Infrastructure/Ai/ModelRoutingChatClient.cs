@@ -1,0 +1,110 @@
+using System.Runtime.CompilerServices;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging;
+using RagPlayground.Core.Routing;
+
+namespace RagPlayground.Infrastructure.Ai;
+
+/// <summary>
+/// Her çağrıda <see cref="ModelRouter"/> ile yerel veya bulut modeli seçen sohbet istemcisi (ADR-0003). Uygulamanın geri kalanı
+/// bunu sıradan bir <see cref="IChatClient"/> olarak görür. Bağlam (soru, getirilen parçalar) <see cref="ChatRoutingContext"/>
+/// ile gelir; yoksa soru son kullanıcı mesajından alınır ve parça bilgisi boş sayılır.
+/// Karar, yanıtın <c>AdditionalProperties</c> alanında <see cref="ChatRoutingContext.DecisionKey"/> anahtarıyla döner ve
+/// neden koduyla loglanır. Yönlendirme bağlamı alttaki modele iletilmez (sağlayıcı seçeneği olarak sızmasın).
+/// Çalışma anı yedeği: yerel çağrı hata verirse (iptal hariç) ve içerik gizli değilse ve bulut kullanılabilirse çağrı
+/// bulutta yeniden denenir (FALLBACK_HOSTED). Gizli içerikte özgün hata fırlatılır. Akışta (streaming) bu yedek yoktur.
+/// <paramref name="hosted"/> null ise bulut yok sayılır: her şey yerel kalır (neden kodu QUOTA_LOCAL).
+/// </summary>
+public sealed class ModelRoutingChatClient : DelegatingChatClient
+{
+    private const string SensitiveReason = "SENSITIVE_LOCAL";
+
+    private readonly IChatClient? _hosted;
+    private readonly ModelRouter _router;
+    private readonly ILogger<ModelRoutingChatClient>? _logger;
+    private readonly Func<bool> _localHealthy;
+    private readonly Func<bool> _hostedQuotaAvailable;
+
+    public ModelRoutingChatClient(IChatClient local, IChatClient? hosted, ModelRouter router, ILogger<ModelRoutingChatClient>? logger = null,
+        Func<bool>? localHealthy = null, Func<bool>? hostedQuotaAvailable = null) : base(local)
+    {
+        _hosted = hosted;
+        _router = router;
+        _logger = logger;
+        _localHealthy = localHealthy ?? (() => true);
+        _hostedQuotaAvailable = hostedQuotaAvailable ?? (() => true);
+    }
+
+    public override async Task<ChatResponse> GetResponseAsync(
+        IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        var list = messages as IList<ChatMessage> ?? messages.ToList();
+        var decision = Decide(list, options);
+        var forwarded = WithoutContext(options);
+
+        try
+        {
+            var response = await ClientFor(decision).GetResponseAsync(list, forwarded, cancellationToken);
+            return Annotate(response, decision);
+        }
+        catch (Exception ex) when (ShouldFallBack(ex, decision))
+        {
+            _logger?.LogWarning(ex, "Local model failed; retrying on hosted. Reason {ReasonCode}", "FALLBACK_HOSTED");
+            var fallback = new RoutingDecision(ModelTarget.Hosted, "FALLBACK_HOSTED");
+            Log(fallback);
+            return Annotate(await _hosted!.GetResponseAsync(list, forwarded, cancellationToken), fallback);
+        }
+    }
+
+    public override async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+        IEnumerable<ChatMessage> messages, ChatOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        var list = messages as IList<ChatMessage> ?? messages.ToList();
+        var decision = Decide(list, options);
+        await foreach (var update in ClientFor(decision).GetStreamingResponseAsync(list, WithoutContext(options), cancellationToken))
+            yield return update;
+    }
+
+    private RoutingDecision Decide(IList<ChatMessage> messages, ChatOptions? options)
+    {
+        var context = ChatRoutingContext.From(options)
+            ?? new ChatRoutingContext(messages.LastOrDefault(m => m.Role == ChatRole.User)?.Text ?? "", []);
+        var decision = _router.Decide(new RoutingRequest(
+            context.Question, context.Chunks, context.IsBatch, _localHealthy(), _hosted is not null && _hostedQuotaAvailable()));
+        Log(decision);
+        if (decision.Blocked)
+            throw new RoutingBlockedException(decision.ReasonCode,
+                $"No model may answer this request ({decision.ReasonCode}). " +
+                (decision.ReasonCode == "LOCAL_UNAVAILABLE_BLOCKED"
+                    ? "The documents are confidential and the local model is unavailable; start Ollama and try again."
+                    : "The local model is unavailable and the hosted model cannot be used."));
+        return decision;
+    }
+
+    private IChatClient ClientFor(RoutingDecision d) => d.Target == ModelTarget.Hosted ? _hosted! : InnerClient;
+
+    private bool ShouldFallBack(Exception ex, RoutingDecision d) =>
+        ex is not OperationCanceledException
+        && d.Target == ModelTarget.Local
+        && d.ReasonCode != SensitiveReason
+        && _hosted is not null
+        && _hostedQuotaAvailable();
+
+    private void Log(RoutingDecision d) =>
+        _logger?.LogInformation("Model routing: {Target} ({ReasonCode})", d.Target, d.ReasonCode);
+
+    private static ChatResponse Annotate(ChatResponse response, RoutingDecision decision)
+    {
+        response.AdditionalProperties ??= new AdditionalPropertiesDictionary();
+        response.AdditionalProperties[ChatRoutingContext.DecisionKey] = decision;
+        return response;
+    }
+
+    private static ChatOptions? WithoutContext(ChatOptions? options)
+    {
+        if (options?.AdditionalProperties is null || !options.AdditionalProperties.ContainsKey(ChatRoutingContext.Key)) return options;
+        var copy = options.Clone();
+        copy.AdditionalProperties!.Remove(ChatRoutingContext.Key);
+        return copy;
+    }
+}
