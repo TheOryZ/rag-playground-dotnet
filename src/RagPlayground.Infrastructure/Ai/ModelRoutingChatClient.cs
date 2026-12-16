@@ -15,7 +15,7 @@ namespace RagPlayground.Infrastructure.Ai;
 /// Çalışma anı yedeği: yerel çağrı hata verirse (iptal hariç) ve içerik gizli değilse ve bulut kullanılabilirse çağrı
 /// bulutta yeniden denenir (FALLBACK_HOSTED). Gizli içerikte özgün hata fırlatılır. Bulut çağrısı hata verirse (kota, ağ;
 /// iptal hariç) ve yerel çalışıyorsa çağrı yerelde yeniden denenir (HOSTED_FAILED_LOCAL); iki sağlayıcı da düşerse hata fırlatılır,
-/// döngü olmaz. Her bulut çağrısı <c>onHostedCall</c> ile bildirilir (kota sayacı için). Akışta (streaming) bu yedekler yoktur.
+/// döngü olmaz. Kural 7'nin bulut tekrarında (UNSUPPORTED_HOSTED) yerele dönülmez: yerel cevap zaten desteksiz çıktı. Her bulut çağrısı <c>onHostedCall</c> ile bildirilir (kota sayacı için). Akışta (streaming) bu yedekler yoktur.
 /// <paramref name="hosted"/> null ise bulut yok sayılır: her şey yerel kalır (neden kodu QUOTA_LOCAL).
 /// </summary>
 public sealed class ModelRoutingChatClient : DelegatingChatClient
@@ -84,14 +84,18 @@ public sealed class ModelRoutingChatClient : DelegatingChatClient
         var context = ChatRoutingContext.From(options)
             ?? new ChatRoutingContext(messages.LastOrDefault(m => m.Role == ChatRole.User)?.Text ?? "", []);
         var decision = _router.Decide(new RoutingRequest(
-            context.Question, context.Chunks, context.IsBatch, _localHealthy(), _hosted is not null && _hostedQuotaAvailable()));
+            context.Question, context.Chunks, context.IsBatch, _localHealthy(), _hosted is not null && _hostedQuotaAvailable(),
+            context.PreviousAnswerUnsupported));
         Log(decision);
         if (decision.Blocked)
             throw new RoutingBlockedException(decision.ReasonCode,
                 $"No model may answer this request ({decision.ReasonCode}). " +
-                (decision.ReasonCode == "LOCAL_UNAVAILABLE_BLOCKED"
-                    ? "The documents are confidential and the local model is unavailable; start Ollama and try again."
-                    : "The local model is unavailable and the hosted model cannot be used."));
+                (decision.ReasonCode switch
+                {
+                    "LOCAL_UNAVAILABLE_BLOCKED" => "The documents are confidential and the local model is unavailable; start Ollama and try again.",
+                    "UNSUPPORTED_BLOCKED" => "The first answer was not supported by the documents and the hosted model cannot be used for a retry.",
+                    _ => "The local model is unavailable and the hosted model cannot be used."
+                }));
         return decision;
     }
 
@@ -115,7 +119,7 @@ public sealed class ModelRoutingChatClient : DelegatingChatClient
     private bool ShouldFallBackToLocal(Exception ex, RoutingDecision d) =>
         ex is not OperationCanceledException
         && d.Target == ModelTarget.Hosted
-        && d.ReasonCode != "FALLBACK_HOSTED"      // local was already tried or is down
+        && d.ReasonCode is not ("FALLBACK_HOSTED" or "UNSUPPORTED_HOSTED")   // local was already tried (or is down)
         && _localHealthy();
 
     private bool ShouldFallBack(Exception ex, RoutingDecision d) =>

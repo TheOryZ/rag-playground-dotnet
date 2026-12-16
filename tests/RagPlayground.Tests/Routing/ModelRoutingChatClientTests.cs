@@ -227,6 +227,41 @@ public class RoutingChatClientTests
         Assert.Equal(1, recorded);
     }
 
+    [Fact]
+    public async Task PreviousAnswerUnsupported_GoesToHosted_WithUnsupportedHostedReason()
+    {
+        var options = new ChatRoutingContext("What is the fuel surcharge?", [Hit("customer/pricing.md")]) { PreviousAnswerUnsupported = true }.ApplyTo(new ChatOptions());
+
+        var response = await Client().GetResponseAsync(Messages("q"), options);
+
+        Assert.Equal("hosted answer", response.Text);
+        Assert.Equal(0, _local.Calls);
+        Assert.Equal("UNSUPPORTED_HOSTED", ((RoutingDecision)response.AdditionalProperties![ChatRoutingContext.DecisionKey]!).ReasonCode);
+    }
+
+    [Fact]
+    public async Task PreviousAnswerUnsupported_WhenHostedFails_DoesNotFallBackToTheLocalModelAgain()
+    {
+        var failing = new ThrowingChatClient(new HttpRequestException("429"));
+        var client = new ModelRoutingChatClient(_local, failing, new ModelRouter(Options), _log, () => true, () => true);
+        var options = new ChatRoutingContext("What is the fuel surcharge?", [Hit("customer/pricing.md")]) { PreviousAnswerUnsupported = true }.ApplyTo(new ChatOptions());
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => client.GetResponseAsync(Messages("q"), options));
+
+        Assert.Equal(0, _local.Calls);
+    }
+
+    [Fact]
+    public async Task PreviousAnswerUnsupported_WithoutHosted_ThrowsBlocked_WithoutCallingAnyModel()
+    {
+        var options = new ChatRoutingContext("q", [Hit("customer/pricing.md")]) { PreviousAnswerUnsupported = true }.ApplyTo(new ChatOptions());
+
+        var ex = await Assert.ThrowsAsync<RoutingBlockedException>(() => Client(withHosted: false).GetResponseAsync(Messages("q"), options));
+
+        Assert.Equal("UNSUPPORTED_BLOCKED", ex.ReasonCode);
+        Assert.Equal(0, _local.Calls);
+    }
+
     private sealed class ThrowingChatClient(Exception ex) : IChatClient
     {
         public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) => throw ex;

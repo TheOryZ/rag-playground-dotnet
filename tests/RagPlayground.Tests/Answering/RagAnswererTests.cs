@@ -17,7 +17,7 @@ public class RagAnswererTests
 
     private void Found(params (string Path, double Score)[] hits) =>
         _store.SearchResults.AddRange(hits.Select(h => new RetrievedChunk(
-            new Chunk(h.Path, "hr", "H", 0, "content", "h".PadRight(64, '0')), h.Score)));
+            new Chunk(h.Path, "hr", "H", 0, "content: 24 working days, 7,5 percent", "h".PadRight(64, '0')), h.Score)));
 
     [Theory]
     [InlineData("")]

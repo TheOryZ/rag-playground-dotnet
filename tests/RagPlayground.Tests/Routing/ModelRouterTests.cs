@@ -195,4 +195,43 @@ public class ModelRouterTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new ModelRouter(Options with { MaxLocalContextChars = 0 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ModelRouter(Options with { StrongMatchScore = 1.5 }));
     }
+
+    // ---- rule 7: quality escalation (ADR-0006)
+    private static RoutingRequest Retry(RetrievedChunk[]? chunks = null, bool quota = true) =>
+        Request(chunks: chunks, quota: quota) with { PreviousAnswerUnsupported = true };
+
+    [Fact]
+    public void AnUnsupportedLocalAnswer_IsRetriedOnHosted_WhenHostedIsAvailable() =>
+        Assert.Equal(new RoutingDecision(ModelTarget.Hosted, "UNSUPPORTED_HOSTED"), _router.Decide(Retry()));
+
+    [Fact]
+    public void TheRetry_IgnoresLanguageAndComplexityRules_AndGoesToHostedEvenForSimpleEnglish() =>
+        Assert.Equal("UNSUPPORTED_HOSTED", _router.Decide(Retry([Hit("customer/pricing.md", 0.95)])).ReasonCode);
+
+    [Fact]
+    public void TheRetry_IsBlocked_WhenHostedHasNoQuotaOrIsMissing()
+    {
+        var d = _router.Decide(Retry(quota: false));
+
+        Assert.True(d.Blocked);
+        Assert.Equal("UNSUPPORTED_BLOCKED", d.ReasonCode);
+    }
+
+    [Fact]
+    public void TheRetry_IsBlocked_WhenTheBestChunkIsConfidential()
+    {
+        var d = _router.Decide(Retry([Hit("hr/salary-bands.md", 0.9)]));
+
+        Assert.True(d.Blocked);
+        Assert.Equal("UNSUPPORTED_BLOCKED", d.ReasonCode);
+    }
+
+    [Fact]
+    public void TheRetry_WithholdsTrailingConfidentialChunks_FromHosted()
+    {
+        var d = _router.Decide(Retry([Hit("customer/pricing.md", 0.9), Hit("hr/leave.md", 0.5)]));
+
+        Assert.Equal("UNSUPPORTED_HOSTED", d.ReasonCode);
+        Assert.Equal(["hr/leave.md"], d.WithheldSources);
+    }
 }

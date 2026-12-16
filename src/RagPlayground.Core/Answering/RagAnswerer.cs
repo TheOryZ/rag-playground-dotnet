@@ -39,14 +39,25 @@ public sealed class RagAnswerer(Retriever retriever, IChatClient chat, double so
         var chunks = await retriever.RetrieveAsync(question, ct);
         if (chunks.Count == 0) return NotGrounded(messages.NotInDocuments, language);
 
-        var response = await chat.GetResponseAsync(PromptBuilder.Build(question, chunks),
-            new ChatRoutingContext(question, chunks).ApplyTo(new ChatOptions { Temperature = 0f }), ct);
-        var text = response.Text.Trim();
-        var route = response.AdditionalProperties is { } props && props.TryGetValue(ChatRoutingContext.DecisionKey, out var d) ? d as RoutingDecision : null;
+        var (text, route) = await CallAsync(question, chunks, escalate: false, ct);
 
         if (text.Length == 0) return NotGrounded(messages.EmptyAnswer, language, route);
-        if (text.TrimEnd('.', ' ').Equals(PromptBuilder.NotInDocumentsMarker, StringComparison.OrdinalIgnoreCase))
-            return NotGrounded(messages.NotInDocuments, language, route);
+        if (IsNotInDocuments(text)) return NotGrounded(messages.NotInDocuments, language, route);
+
+        if (!IsSupported(text, question, chunks, route))
+        {
+            // Rule 7 (ADR-0006): one retry on the hosted model, only for a local answer that is not sensitive.
+            if (route is not { Target: ModelTarget.Local } || route.ReasonCode == SensitiveReason)
+                return Unsupported(messages, language, route);
+
+            var first = route;
+            try { (text, route) = await CallAsync(question, chunks, escalate: true, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { return Unsupported(messages, language, first); }
+
+            if (text.Length == 0) return NotGrounded(messages.EmptyAnswer, language, route);
+            if (IsNotInDocuments(text)) return NotGrounded(messages.NotInDocuments, language, route);
+            if (!IsSupported(text, question, chunks, route)) return Unsupported(messages, language, route);
+        }
 
         var best = chunks.Max(c => c.Score);
         var sources = chunks
@@ -57,6 +68,33 @@ public sealed class RagAnswerer(Retriever retriever, IChatClient chat, double so
             .ToList();   // GroupBy keeps first-appearance order, i.e. best match first
         return new Answer(text, sources, Grounded: true, language, route);
     }
+
+    private const string SensitiveReason = "SENSITIVE_LOCAL";
+
+    private async Task<(string Text, RoutingDecision? Route)> CallAsync(
+        string question, IReadOnlyList<RetrievedChunk> chunks, bool escalate, CancellationToken ct)
+    {
+        var context = new ChatRoutingContext(question, chunks, PreviousAnswerUnsupported: escalate);
+        var response = await chat.GetResponseAsync(PromptBuilder.Build(question, chunks),
+            context.ApplyTo(new ChatOptions { Temperature = 0f }), ct);
+        var route = response.AdditionalProperties is { } props && props.TryGetValue(ChatRoutingContext.DecisionKey, out var d) ? d as RoutingDecision : null;
+        return (response.Text.Trim(), route);
+    }
+
+    private static bool IsNotInDocuments(string text) =>
+        text.TrimEnd('.', ' ').Equals(PromptBuilder.NotInDocumentsMarker, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The answer is checked against the chunks the answering model actually saw (the hosted model never sees withheld ones).</summary>
+    private static bool IsSupported(string text, string question, IReadOnlyList<RetrievedChunk> chunks, RoutingDecision? route)
+    {
+        var seen = route is null || route.WithheldSources.Count == 0
+            ? chunks
+            : chunks.Where(c => !route.WithheldSources.Contains(c.Chunk.SourcePath, StringComparer.OrdinalIgnoreCase)).ToList();
+        return GroundingCheck.Verify(text, question, seen).Supported;
+    }
+
+    private static Answer Unsupported(Messages messages, string language, RoutingDecision? route) =>
+        NotGrounded(messages.NotInDocuments, language, route is null ? null : new RoutingDecision(route.Target, "UNSUPPORTED_REFUSED"));
 
     private static Answer NotGrounded(string message, string language, RoutingDecision? route = null) => new(message, [], Grounded: false, language, route);
 }

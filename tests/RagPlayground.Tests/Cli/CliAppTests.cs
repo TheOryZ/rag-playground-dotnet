@@ -41,7 +41,7 @@ public sealed class CliAppTests : IDisposable
         CliApp.RunAsync(args, new StringReader(input), _out, _err, _services, default);
 
     private void StoreHit(string path, double score) =>
-        _store.SearchResults.Add(new RetrievedChunk(new Chunk(path, "hr", "H", 0, "content", "h".PadRight(64, '0')), score));
+        _store.SearchResults.Add(new RetrievedChunk(new Chunk(path, "hr", "H", 0, "content: 24 working days, 7,5 percent", "h".PadRight(64, '0')), score));
 
     [Fact]
     public async Task NoArguments_PrintsUsage_AndReturns2()

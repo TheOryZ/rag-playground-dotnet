@@ -38,6 +38,8 @@ public sealed class ModelRouter
 
     public RoutingDecision Decide(RoutingRequest r)
     {
+        if (r.PreviousAnswerUnsupported) return DecideEscalation(r);
+
         // 1. Sensitivity (before health: confidential data never leaves, even if the local model is down)
         var confidential = r.Chunks.Where(c => IsConfidential(c.Chunk)).ToList();
         if (confidential.Count > 0)
@@ -55,6 +57,19 @@ public sealed class ModelRouter
                 : decision;
         }
         return DecideRest(r);
+    }
+
+    /// <summary>
+    /// 7. Kalite yükseltmesi (ADR-0006): ilk cevap desteklenmedi, tek bir bulut tekrarı. Dil ve karmaşıklık kuralları atlanır; bulut
+    /// kullanılamıyorsa veya en iyi parça gizliyse tekrar YOKTUR (Blocked). Sondaki gizli parçalar yine buluta gitmez.
+    /// </summary>
+    private RoutingDecision DecideEscalation(RoutingRequest r)
+    {
+        var best = r.Chunks.Count == 0 ? 0 : r.Chunks.Max(c => c.Score);
+        var sensitiveTop = r.Chunks.Any(c => IsConfidential(c.Chunk) && c.Score >= best - 1e-9);
+        if (sensitiveTop || !r.HostedQuotaAvailable)
+            return new RoutingDecision(ModelTarget.Local, "UNSUPPORTED_BLOCKED", Blocked: true);
+        return new RoutingDecision(ModelTarget.Hosted, "UNSUPPORTED_HOSTED", WithheldSources: ForHosted(r.Chunks).Withheld);
     }
 
     /// <summary>Bulut modeline gidebilecek parçalar ve çıkarılan gizli belgeler (en iyi önce, benzersiz).</summary>

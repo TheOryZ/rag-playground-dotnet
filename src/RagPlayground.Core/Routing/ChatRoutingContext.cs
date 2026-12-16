@@ -7,7 +7,7 @@ namespace RagPlayground.Core.Routing;
 /// Sohbet istemcisi yalnızca mesajları görür; getirilen parçaları göremez. <see cref="RagAnswerer"/> bu bağlamı
 /// <see cref="ChatOptions.AdditionalProperties"/> ile iletir, yönlendiren istemci okur.
 /// </summary>
-public sealed record ChatRoutingContext(string Question, IReadOnlyList<RetrievedChunk> Chunks, bool IsBatch = false)
+public sealed record ChatRoutingContext(string Question, IReadOnlyList<RetrievedChunk> Chunks, bool IsBatch = false, bool PreviousAnswerUnsupported = false)
 {
     public const string Key = "rag.routing.context";
     public const string DecisionKey = "rag.routing.decision";
