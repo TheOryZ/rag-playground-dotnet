@@ -37,7 +37,15 @@ public sealed class RagAnswerer(Retriever retriever, IChatClient chat, double so
         var messages = Messages.For(language);
         if (string.IsNullOrWhiteSpace(question)) return NotGrounded(messages.EmptyQuestion, language);
 
-        var chunks = await retriever.RetrieveAsync(question, ct);
+        return await AskAsync(question, await retriever.RetrieveAsync(question, ct), ct);
+    }
+
+    /// <summary>Parçalar zaten getirildiyse (ön kapı <see cref="QuestionService"/>) aynı akış, tekrar embedding üretmeden.</summary>
+    public async Task<Answer> AskAsync(string question, IReadOnlyList<RetrievedChunk> chunks, CancellationToken ct)
+    {
+        var language = LanguageDetector.Detect(question);
+        var messages = Messages.For(language);
+        if (string.IsNullOrWhiteSpace(question)) return NotGrounded(messages.EmptyQuestion, language);
         if (chunks.Count == 0) return NotGrounded(messages.NotInDocuments, language);
 
         var (text, route) = await CallAsync(question, chunks, escalate: false, ct);
