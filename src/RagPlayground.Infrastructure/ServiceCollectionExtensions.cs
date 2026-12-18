@@ -83,6 +83,7 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<RagAnswerer>(),
             sp.GetService<IQuestionAgent>(),
             () => sp.GetRequiredService<HostedQuota>().Available));
+        services.AddSingleton<IQuestionService>(sp => sp.GetRequiredService<QuestionService>());
         services.AddSingleton(sp => new IngestionService(
             sp.GetRequiredService<IChunkStore>(),
             sp.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>(),

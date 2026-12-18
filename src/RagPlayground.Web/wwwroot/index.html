@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RAG Playground</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>RAG Playground</h1>
+    <p class="hint">Ask about the Kestrel Haul documents or sales. Runs on this computer only. <a href="/admin.html">Admin</a></p>
+    <form id="ask-form">
+      <textarea id="question" rows="3" maxlength="2000" placeholder="For example: What is the fuel surcharge?" required></textarea>
+      <button id="send" type="submit">Ask</button>
+    </form>
+    <section id="result" hidden>
+      <h2>Answer</h2>
+      <p id="answer"></p>
+      <p id="route" class="meta"></p>
+      <ul id="tools" class="meta"></ul>
+      <h3>Sources</h3>
+      <ul id="sources"></ul>
+    </section>
+    <p id="error" class="error" hidden></p>
+  </main>
+  <script src="/chat.js"></script>
+</body>
+</html>

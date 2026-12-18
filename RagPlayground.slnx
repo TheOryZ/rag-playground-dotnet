@@ -3,6 +3,7 @@
     <Project Path="src/RagPlayground.Cli/RagPlayground.Cli.csproj" />
     <Project Path="src/RagPlayground.Core/RagPlayground.Core.csproj" />
     <Project Path="src/RagPlayground.Infrastructure/RagPlayground.Infrastructure.csproj" />
+    <Project Path="src/RagPlayground.Web/RagPlayground.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/RagPlayground.Tests/RagPlayground.Tests.csproj" />

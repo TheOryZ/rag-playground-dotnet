@@ -11,7 +11,7 @@ namespace RagPlayground.Core.Answering;
 /// Yönlendirme soru başına bir kez verilir; ajan döngüsünün model turları ayrıca yönlendirilmez.
 /// </summary>
 public sealed class QuestionService(
-    Retriever retriever, ModelRouter router, RagAnswerer answerer, IQuestionAgent? agent, Func<bool> hostedAvailable)
+    Retriever retriever, ModelRouter router, RagAnswerer answerer, IQuestionAgent? agent, Func<bool> hostedAvailable) : IQuestionService
 {
     public async Task<Answer> AskAsync(string question, CancellationToken ct)
     {
