@@ -14,11 +14,11 @@ public class MafQuestionAgentTests
 {
     private int _hostedCalls;
 
-    private MafQuestionAgent Create(IChatClient client, FakeSalesStore? sales = null, RetrievedChunk[]? documents = null, TimeSpan? timeout = null)
+    private MafQuestionAgent Create(IChatClient client, FakeSalesStore? sales = null, RetrievedChunk[]? documents = null, TimeSpan? timeout = null, TimeProvider? time = null)
     {
         var retriever = new Retriever(new FixedResultsStore(documents ?? []), new FakeEmbeddingGenerator());
         return new MafQuestionAgent(client, retriever, new ModelRouter(new RoutingOptions([], [])), sales ?? new FakeSalesStore(),
-            () => _hostedCalls++, timeout);
+            () => _hostedCalls++, timeout, time);
     }
 
     private static (string, object?)[] March => [("from", "2026-03-01"), ("to", "2026-03-31")];
@@ -192,5 +192,26 @@ public class MafQuestionAgentTests
         Assert.Null(answer);
         Assert.Equal(0, client.Calls);
         Assert.Equal(0, _hostedCalls);
+    }
+
+    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+
+    [Theory]
+    [InlineData(2026, 12, 18)]
+    [InlineData(2027, 5, 4)]
+    public async Task TheInstructions_CarryTheCurrentDate_NotAFixedOne(int year, int month, int day)
+    {
+        var client = new ScriptedChatClient((_, _) => Say("NOT_IN_DOCUMENTS"));
+        var time = new FixedTime(new DateTimeOffset(year, month, day, 10, 0, 0, TimeSpan.Zero));
+
+        await Create(client, time: time).TryAnswerAsync("What were the sales last month?", default);
+
+        var sent = (client.LastOptions?.Instructions ?? "") + string.Join(" ", client.Seen[0].Select(m => m.Text));
+        Assert.Contains($"Today is {year:0000}-{month:00}-{day:00}", sent);
+        if (year != 2026) Assert.DoesNotContain("2026-12-18", sent);
     }
 }

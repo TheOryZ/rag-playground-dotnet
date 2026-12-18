@@ -7,6 +7,7 @@ public sealed class ScriptedChatClient(Func<int, IList<ChatMessage>, Cancellatio
 {
     public int Calls { get; private set; }
     public List<IList<ChatMessage>> Seen { get; } = [];
+    public ChatOptions? LastOptions { get; private set; }
 
     public ScriptedChatClient(Func<int, IList<ChatMessage>, ChatResponse> step)
         : this((n, m, _) => Task.FromResult(step(n, m))) { }
@@ -21,6 +22,7 @@ public sealed class ScriptedChatClient(Func<int, IList<ChatMessage>, Cancellatio
     {
         var list = messages.ToList();
         Seen.Add(list);
+        LastOptions = options;
         return step(Calls++, list, cancellationToken);
     }
 
