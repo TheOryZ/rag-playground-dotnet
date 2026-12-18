@@ -1,0 +1,135 @@
+using RagPlayground.Core.Review;
+
+namespace RagPlayground.Tests.Review;
+
+public sealed class SensitivityScannerTests
+{
+    /// <summary>A syntactically valid Turkish national ID number built from nine digits with the public checksum rule. Synthetic.</summary>
+    private static string ValidNationalId(string firstNine)
+    {
+        var d = firstNine.Select(c => c - '0').ToArray();
+        var tenth = (((d[0] + d[2] + d[4] + d[6] + d[8]) * 7) - (d[1] + d[3] + d[5] + d[7])) % 10;
+        tenth = (tenth + 10) % 10;
+        var eleventh = (d.Sum() + tenth) % 10;
+        return firstNine + tenth + eleventh;
+    }
+
+    [Fact]
+    public void NationalId_WithValidChecksum_IsFlagged()
+    {
+        var id = ValidNationalId("123456789");
+        var result = SensitivityScanner.Scan($"Employee record. ID number {id}, department logistics.");
+        Assert.Contains(result.Signals, s => s.Name == "national-id");
+        Assert.True(result.IsSuspicious);
+    }
+
+    [Fact]
+    public void NationalId_WithInvalidChecksum_IsNotFlagged()
+    {
+        var id = ValidNationalId("123456789");
+        var broken = id[..10] + (char)('0' + (id[10] - '0' + 1) % 10);
+        var result = SensitivityScanner.Scan($"Parcel tracking number {broken} was scanned.");
+        Assert.DoesNotContain(result.Signals, s => s.Name == "national-id");
+    }
+
+    [Fact]
+    public void Iban_Valid_IsFlagged()
+    {
+        var result = SensitivityScanner.Scan("Pay to DE89 3704 0044 0532 0130 00 by Friday.");
+        Assert.Contains(result.Signals, s => s.Name == "iban");
+    }
+
+    [Fact]
+    public void Iban_BadChecksum_IsNotFlagged()
+    {
+        var result = SensitivityScanner.Scan("Reference DE89 3704 0044 0532 0130 01 is a depot code.");
+        Assert.DoesNotContain(result.Signals, s => s.Name == "iban");
+    }
+
+    [Theory]
+    [InlineData("Band 4 salary: 68,000 EUR per year.")]
+    [InlineData("Brüt maaş: 45.000 TL, aylık.")]
+    [InlineData("The annual bonus is 12,500 EUR for senior drivers.")]
+    public void SalaryWording_NearAmount_IsFlagged_EnglishAndTurkish(string text)
+    {
+        Assert.Contains(SensitivityScanner.Scan(text).Signals, s => s.Name == "salary-amount");
+    }
+
+    [Fact]
+    public void SalaryWord_WithoutAmount_IsNotFlagged()
+    {
+        var result = SensitivityScanner.Scan("The salary review process happens once a year and is run by HR.");
+        Assert.DoesNotContain(result.Signals, s => s.Name == "salary-amount");
+    }
+
+    [Fact]
+    public void Amount_WithoutSalaryWording_IsNotFlagged()
+    {
+        var result = SensitivityScanner.Scan("The fuel surcharge is 12 EUR per pallet.");
+        Assert.DoesNotContain(result.Signals, s => s.Name == "salary-amount");
+    }
+
+    [Theory]
+    [InlineData("This is a disciplinary case log for the Hamburg depot.")]
+    [InlineData("A written warning was issued to the employee.")]
+    [InlineData("Çalışan hakkında disiplin soruşturması açıldı.")]
+    [InlineData("Sözleşme işten çıkarma ile sonlandırıldı.")]
+    public void DisciplinaryWording_IsFlagged_EnglishAndTurkish(string text)
+    {
+        Assert.Contains(SensitivityScanner.Scan(text).Signals, s => s.Name == "disciplinary-wording");
+    }
+
+    [Theory]
+    [InlineData("Contact the driver at ahmet.k@gmail.com after hours.")]
+    [InlineData("Reach me on +90 532 123 45 67.")]
+    [InlineData("Cep: 0532 123 45 67")]
+    public void PersonalContact_PersonalEmailOrMobile_IsFlagged(string text)
+    {
+        Assert.Contains(SensitivityScanner.Scan(text).Signals, s => s.Name == "personal-contact");
+    }
+
+    [Fact]
+    public void CompanyEmail_IsNotPersonalContact()
+    {
+        var result = SensitivityScanner.Scan("Write to support@kestrel-haul.example for help.");
+        Assert.DoesNotContain(result.Signals, s => s.Name == "personal-contact");
+    }
+
+    [Fact]
+    public void CleanPolicyText_ReturnsNoSignals()
+    {
+        var result = SensitivityScanner.Scan("Parcels must be handed over at the depot desk. Opening hours are 08:00 to 18:00.");
+        Assert.Empty(result.Signals);
+        Assert.False(result.IsSuspicious);
+    }
+
+    [Fact]
+    public void EmptyText_ReturnsNoSignals()
+    {
+        Assert.Empty(SensitivityScanner.Scan("").Signals);
+        Assert.Empty(SensitivityScanner.Scan("   \n ").Signals);
+    }
+
+    [Fact]
+    public void Excerpts_MaskIdAndIbanDigits_AndAreShort()
+    {
+        var id = ValidNationalId("123456789");
+        var text = $"Record {id} and account DE89 3704 0044 0532 0130 00 belong to the same person. " + new string('x', 400);
+        var result = SensitivityScanner.Scan(text);
+
+        var idSignal = Assert.Single(result.Signals, s => s.Name == "national-id");
+        Assert.DoesNotContain(id, idSignal.Excerpt);
+        Assert.Contains(id[^2..], idSignal.Excerpt);
+        var ibanSignal = Assert.Single(result.Signals, s => s.Name == "iban");
+        Assert.DoesNotContain("3704", ibanSignal.Excerpt);
+        Assert.DoesNotContain("0532", ibanSignal.Excerpt);
+        Assert.All(result.Signals, s => Assert.True(s.Excerpt.Length <= 80, s.Excerpt));
+    }
+
+    [Fact]
+    public void ManyFindings_AreCappedAtTen()
+    {
+        var text = string.Join("\n", Enumerable.Range(0, 40).Select(i => $"Case {i}: a disciplinary hearing for employee number {i} took place."));
+        Assert.True(SensitivityScanner.Scan(text).Signals.Count <= 10);
+    }
+}
