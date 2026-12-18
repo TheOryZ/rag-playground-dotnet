@@ -32,8 +32,13 @@ public static class SensitivityScanner
         Options, Timeout);
     private static readonly Regex SalaryWord = new(@"\b(?:salary|salaries|pay\s+band|wage|wages|bonus|maaş|maas|ücret|prim|brüt|net\s+maaş)\b", Options, Timeout);
 
+    // Para birimi yazılmamış maaş tabloları ("2,300 to 2,900"): maaş sözcüğünün yakınında en az 3 binlik ayraçlı rakam.
+    private static readonly Regex Figure = new(@"(?<![\d.,])\d{1,3}(?:[.,]\d{3})+(?![\d])", Options, Timeout);
+    private const int FigureWindow = 300;
+    private const int MinFigures = 3;
+
     private static readonly Regex Disciplinary = new(
-        @"\b(?:disciplinary|written\s+warning|dismissal|termination\s+of\s+employment|disiplin|soruşturma\w*|işten\s+çıkar\w*|fesih)\b",
+        @"\b(?:disciplinary|written\s+warning|dismissal|termination\s+of\s+employment|disiplin|soruşturma\w*|işten\s+çıkar\w*)\b",
         Options, Timeout);
 
     private static readonly Regex PersonalEmail = new(
@@ -63,6 +68,19 @@ public static class SensitivityScanner
             var from = Math.Max(0, m.Index - 40);
             var to = Math.Min(text.Length, m.Index + m.Length + 40);
             if (SalaryWord.IsMatch(text.AsSpan(from, to - from).ToString())) Add("salary-amount", Around(text, m));
+        }
+
+        var lastTableAt = -FigureWindow;
+        foreach (Match m in SalaryWord.Matches(text))
+        {
+            if (m.Index - lastTableAt < FigureWindow) continue;
+            var from = Math.Max(0, m.Index - FigureWindow);
+            var to = Math.Min(text.Length, m.Index + m.Length + FigureWindow);
+            if (Figure.Matches(text.Substring(from, to - from)).Count >= MinFigures)
+            {
+                Add("salary-amount", Around(text, m));
+                lastTableAt = m.Index;
+            }
         }
 
         foreach (Match m in Disciplinary.Matches(text)) Add("disciplinary-wording", Around(text, m));

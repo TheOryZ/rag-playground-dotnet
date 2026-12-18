@@ -56,6 +56,28 @@ public sealed class SensitivityScannerTests
     }
 
     [Fact]
+    public void SalaryTable_WithFiguresButNoCurrencySymbol_IsFlagged()
+    {
+        var text = "All figures are gross monthly salaries in EUR.\n- Driver: 2,300 to 2,900.\n- Dispatcher: 2,600 to 3,300.\n- Team lead: 3,400 to 4,200.";
+        Assert.Contains(SensitivityScanner.Scan(text).Signals, s => s.Name == "salary-amount");
+    }
+
+    [Fact]
+    public void SalaryWord_WithOneSmallFigure_IsNotFlagged()
+    {
+        var result = SensitivityScanner.Scan("The salary review happens in March and covers 3 teams, about 1,200 staff in total.");
+        Assert.DoesNotContain(result.Signals, s => s.Name == "salary-amount");
+    }
+
+    [Theory]
+    [InlineData("Taşeron sözleşmesinin fesih koşulları ek 3 te yer alır.")]
+    [InlineData("Performans, ödeme ve fesih konularında taşeronlar sorumludur.")]
+    public void ContractTerminationWord_Fesih_AloneIsNotDisciplinary(string text)
+    {
+        Assert.DoesNotContain(SensitivityScanner.Scan(text).Signals, s => s.Name == "disciplinary-wording");
+    }
+
+    [Fact]
     public void SalaryWord_WithoutAmount_IsNotFlagged()
     {
         var result = SensitivityScanner.Scan("The salary review process happens once a year and is run by HR.");
