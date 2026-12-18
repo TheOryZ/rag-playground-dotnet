@@ -25,5 +25,6 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Sql\schema.sql" />
+    <EmbeddedResource Include="Sql\sales-schema.sql" />
   </ItemGroup>
 </Project>
