@@ -1,5 +1,7 @@
 using System.Text.Json;
+using System.Globalization;
 using RagPlayground.Core.Ingestion;
+using RagPlayground.Infrastructure.Sql;
 
 namespace RagPlayground.Tests;
 
@@ -38,7 +40,8 @@ public class GoldenQuestionsTests
     [Fact]
     public void EveryQuestion_HasEnglishAndTurkishText_AndIdsAreUnique()
     {
-        var all = Load().GetProperty("answerable").EnumerateArray().Concat(Load().GetProperty("unrelated").EnumerateArray()).ToList();
+        var all = Load().GetProperty("answerable").EnumerateArray().Concat(Load().GetProperty("unrelated").EnumerateArray())
+            .Concat(Load().GetProperty("sales").EnumerateArray()).ToList();
 
         Assert.All(all, q =>
         {
@@ -46,5 +49,36 @@ public class GoldenQuestionsTests
             Assert.False(string.IsNullOrWhiteSpace(q.GetProperty("questionTr").GetString()));
         });
         Assert.Equal(all.Count, all.Select(q => q.GetProperty("id").GetString()).Distinct().Count());
+    }
+
+    private static string Money(decimal amount) => amount.ToString("N2", CultureInfo.InvariantCulture);
+
+    [Fact]
+    public void TheSalesQuestions_HaveToolsAndFacts_AndTheNumbersMatchTheSeedData()
+    {
+        var (customers, orders) = SalesSeed.Generate();
+        var expected = new Dictionary<string, string>
+        {
+            ["sales-de-march"] = Money(orders.Where(o => o.Region == "DE" && o.Date >= new DateOnly(2026, 3, 1) && o.Date <= new DateOnly(2026, 3, 31)).Sum(o => o.Amount)),
+            ["sales-top-q1"] = customers[orders.Where(o => o.Date <= new DateOnly(2026, 3, 31)).GroupBy(o => o.CustomerIndex)
+                .OrderByDescending(g => g.Sum(o => o.Amount)).First().Key],
+            ["sales-best-region"] = orders.GroupBy(o => o.Region).OrderByDescending(g => g.Sum(o => o.Amount)).First().Key,
+            ["sales-express"] = Money(orders.Where(o => o.ServiceLine == "Express").Sum(o => o.Amount)),
+            ["sales-pl-june"] = orders.Count(o => o.Region == "PL" && o.Date >= new DateOnly(2026, 6, 1) && o.Date <= new DateOnly(2026, 6, 30)).ToString(CultureInfo.InvariantCulture),
+            ["mixed-fuel-de"] = Money(orders.Where(o => o.Region == "DE" && o.Date >= new DateOnly(2026, 3, 1) && o.Date <= new DateOnly(2026, 3, 31)).Sum(o => o.Amount)),
+            ["mixed-locker-nl"] = Money(orders.Where(o => o.Region == "NL" && o.Date >= new DateOnly(2026, 4, 1) && o.Date <= new DateOnly(2026, 4, 30)).Sum(o => o.Amount)),
+        };
+
+        var items = Load().GetProperty("sales").EnumerateArray().ToList();
+        Assert.Equal(expected.Keys.Order(), items.Select(i => i.GetProperty("id").GetString()!).Order());
+        foreach (var item in items)
+        {
+            var id = item.GetProperty("id").GetString()!;
+            Assert.NotEmpty(item.GetProperty("expectedTools").EnumerateArray());
+            var groups = item.GetProperty("expectedFacts").EnumerateArray().Select(g => g.EnumerateArray().Select(f => f.GetString()!).ToList()).ToList();
+            Assert.All(groups, g => Assert.NotEmpty(g));
+            Assert.True(groups.Any(g => g.Any(f => f.Contains(expected[id], StringComparison.Ordinal))),
+                $"{id}: the seed gives '{expected[id]}' but the golden facts are {string.Join(" / ", groups.Select(g => string.Join("|", g)))}");
+        }
     }
 }

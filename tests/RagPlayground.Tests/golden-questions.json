@@ -14,6 +14,15 @@
     { "id": "locker-large", "question": "What is the maximum weight for a large parcel locker?", "questionTr": "Büyük paket dolabı için azami ağırlık nedir?", "expectedSource": "customer/parcel-locker-guide.pdf", "expectedFacts": ["20 kg"] },
     { "id": "locker-code", "question": "How long is the locker collection code valid?", "questionTr": "Dolap teslim alma kodu ne kadar süre geçerlidir?", "expectedSource": "customer/parcel-locker-guide.pdf", "expectedFacts": ["48 hours"] }
   ],
+  "sales": [
+    { "id": "sales-de-march", "question": "What were the total sales in Germany in March 2026?", "questionTr": "Mart 2026'da Almanya'daki toplam satışlar neydi?", "expectedTools": ["GetSalesTotal"], "expectedFacts": [["130,762.96", "130762.96", "130.762,96"]] },
+    { "id": "sales-top-q1", "question": "Who was our top customer in the first quarter of 2026?", "questionTr": "2026'nın ilk çeyreğinde en çok satış yaptığımız müşteri kimdi?", "expectedTools": ["TopCustomers"], "expectedFacts": [["Eastgate Pharma Supply"]] },
+    { "id": "sales-best-region", "question": "Which region had the highest sales in 2026?", "questionTr": "2026'da hangi bölge en yüksek satışa sahipti?", "expectedTools": ["SalesByRegion"], "expectedFacts": [["TR"]] },
+    { "id": "sales-express", "question": "What was the total of Express sales in 2026?", "questionTr": "2026'da Express hizmetinin toplam satışı neydi?", "expectedTools": ["GetSalesTotal"], "expectedFacts": [["1,568,094.23", "1568094.23", "1.568.094,23"]] },
+    { "id": "sales-pl-june", "question": "How many orders were placed in Poland in June 2026?", "questionTr": "Haziran 2026'da Polonya'da kaç sipariş verildi?", "expectedTools": ["GetSalesTotal"], "expectedFacts": [["22 orders", "22 sipariş", "22 adet", "22 order"]] },
+    { "id": "mixed-fuel-de", "question": "What is the fuel surcharge, and what were the total sales in Germany in March 2026?", "questionTr": "Yakıt ek ücreti yüzde kaç ve Mart 2026'da Almanya'daki toplam satışlar neydi?", "expectedTools": ["SearchDocuments", "GetSalesTotal"], "expectedFacts": [["7.5", "7,5"], ["130,762.96", "130762.96", "130.762,96"]] },
+    { "id": "mixed-locker-nl", "question": "How long is the locker collection code valid, and what were the total sales in the Netherlands in April 2026?", "questionTr": "Dolap teslim alma kodu ne kadar süre geçerlidir ve Nisan 2026'da Hollanda'daki toplam satışlar neydi?", "expectedTools": ["SearchDocuments", "GetSalesTotal"], "expectedFacts": [["48 hours", "48 saat"], ["157,819.23", "157819.23", "157.819,23"]] }
+  ],
   "unrelated": [
     { "id": "france",  "question": "What is the capital of France?", "questionTr": "Fransa'nın başkenti neresidir?" },
     { "id": "worldcup","question": "Who won the football world cup in 2018?", "questionTr": "2018 Dünya Kupası'nı kim kazandı?" },
