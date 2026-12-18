@@ -488,3 +488,6 @@ $RECYCLE.BIN/
 
 # Article drafts stay local (the repository is public)
 docs/articles/
+
+# Web UI uploads and workflow checkpoints (local data)
+uploads/
