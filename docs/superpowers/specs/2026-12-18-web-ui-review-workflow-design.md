@@ -1,6 +1,6 @@
 # Web UI with a document review workflow (MAF) — design
 
-- **Status:** Draft, waiting for Kadir's approval (2026-12-18).
+- **Status:** Approved by Kadir (2026-12-18). Plan: `docs/superpowers/plans/2026-12-18-web-ui-review-workflow.md`.
 - **Owner:** Kadir Turan. Builder: Claude.
 - **Related:** [ADR-0005](../../adr/0005-confidentiality-marker.md), [ADR-0008](../../adr/0008-document-types-and-extractors.md), [ADR-0010](../../adr/0010-sales-agent.md).
 
