@@ -1,6 +1,6 @@
 # ADR-0007: Sales data through tool calling; MAF only when two capabilities exist
 
-- **Status:** Accepted as a direction (2026-12-16). Not implemented yet.
+- **Status:** Accepted as a direction (2026-12-16). Implemented on 2026-12-18 with MAF from the start, see [ADR-0010](0010-sales-agent.md) (Kadir chose to add MAF immediately instead of first writing a MEAI-only tool loop; the open design questions below are answered there).
 - **Deciders:** Kadir Turan
 
 ## Context

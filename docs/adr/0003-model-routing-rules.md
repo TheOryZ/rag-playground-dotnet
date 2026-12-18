@@ -105,3 +105,6 @@ Known limits: a confidential chunk that ranks just below the best one but is act
 
 Observation: the whole `hr` category is configured confidential, but it contains documents such as driver working hours and the leave policy that are not personal data. Real HR questions therefore stay local (and the local model often refuses them). Listing individual files in `Routing:ConfidentialSources` instead of the whole category would let the hosted model answer them.
 
+### Update: the agent outcome `AGENT_HOSTED` (2026-12-18)
+
+A new front door, `QuestionService`, applies these rules first and then decides whether the question is answered by the document path or by the MAF agent ([ADR-0010](0010-sales-agent.md)). The router itself is unchanged: confidential top chunks and local decisions keep the old path; a hosted decision, or no matching chunk, runs the agent when the hosted model is available. The model calls inside the agent's tool loop are not routed again.

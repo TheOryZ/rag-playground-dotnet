@@ -32,6 +32,16 @@ Settings live in `src/RagPlayground.Cli/appsettings.json`; override with environ
 - Changing the embedding model requires a new database and re-ingestion.
 - Prompt-injection defences lower the risk but do not remove it.
 
+## Sales data and the agent
+With a Gemini key (`RAG_Gemini__ApiKey`), questions that need the hosted model, and questions that match no document, are answered by one Microsoft Agent Framework agent ([ADR-0010](docs/adr/0010-sales-agent.md)). It has two kinds of tools: `SearchDocuments` (the document search; confidential chunks are removed inside the tool) and three read-only sales tools (`GetSalesTotal`, `SalesByRegion`, `TopCustomers`) over synthetic sales tables. The model only picks a tool and its parameters; there is no free-form SQL. Answers are checked against what the tools returned and refused otherwise.
+
+```
+dotnet run --project src/RagPlayground.Cli -- seed-sales      # create and fill the synthetic sales tables (1,200 orders, 25 customers)
+dotnet run --project src/RagPlayground.Cli -- ask "What were the total sales in Germany in March 2026?"
+dotnet run --project src/RagPlayground.Cli -- ask "What is the fuel surcharge, and what were the total sales in Germany in March 2026?"
+```
+The CLI prints one `[tool] ...` line per tool call, then the sources (`sales database (GetSalesTotal)` for sales figures) and the route (`[hosted: AGENT_HOSTED]`). Without a key nothing changes: sales questions get the "not found" message. Measured on real Gemini: 14 of 14 sales and mixed questions correct, 23 of 24 document questions, 6 of 6 unrelated questions refused ([docs/experiments/sales-agent.md](docs/experiments/sales-agent.md), one run per question). Each agent question costs about two to three hosted requests. The sales data is sent to the hosted model on purpose in this playground; in a real company it would stay local (ADR-0007).
+
 ## Status
 Work in progress. Architecture decisions are recorded in [`docs/adr`](docs/adr).
 
