@@ -153,7 +153,7 @@ public sealed class SqlServerChunkStore(string connectionString, int embeddingDi
     private string ReadSchemaScript()
     {
         var assembly = Assembly.GetExecutingAssembly();
-        var resource = assembly.GetManifestResourceNames().Single(n => n.EndsWith("schema.sql", StringComparison.Ordinal));
+        var resource = assembly.GetManifestResourceNames().Single(n => n.EndsWith(".Sql.schema.sql", StringComparison.Ordinal));
         using var reader = new StreamReader(assembly.GetManifestResourceStream(resource)!);
         return reader.ReadToEnd().Replace("{{DIMENSIONS}}", EmbeddingDimensions.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }

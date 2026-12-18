@@ -17,7 +17,7 @@ namespace RagPlayground.Tests.Integration;
 [Collection("E2E")]
 public sealed class ConfidentialityEndToEndTests(RetrievalEndToEndFixture fixture, ITestOutputHelper output)
 {
-    private static readonly string[] ConfidentialSources = ["hr/disciplinary-case-log.md", "hr/salary-bands.md"];   // ordinal order
+    internal static readonly string[] ConfidentialSources = ["hr/disciplinary-case-log.md", "hr/salary-bands.md"];   // ordinal order
 
     private (RagAnswerer Answerer, FakeChatClient Local, FakeChatClient Hosted) Setup()
     {
