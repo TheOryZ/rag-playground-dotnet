@@ -2,12 +2,15 @@ using RagPlayground.Core.Answering;
 using RagPlayground.Core.Routing;
 using RagPlayground.Infrastructure;
 using RagPlayground.Web;
+using RagPlayground.Web.Admin;
 
 // Yalnızca localhost (ADR-0011). Ortam değişkenleri appsettings.json'ı ezer: RAG_Database__ConnectionString, RAG_Gemini__ApiKey, RAG_Admin__Password.
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddEnvironmentVariables(prefix: "RAG_");
 builder.WebHost.UseUrls(WebSettings.ResolveUrls(builder.Configuration).ToArray());
 builder.Services.AddRagPlayground(builder.Configuration);
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(sp => new AdminAuth(sp.GetRequiredService<IConfiguration>()["Admin:Password"], sp.GetRequiredService<TimeProvider>()));
 
 var app = builder.Build();
 
@@ -28,6 +31,8 @@ app.Use(async (context, next) =>
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
+
+app.MapAdminEndpoints();
 
 const int MaxQuestionLength = 2000;
 
