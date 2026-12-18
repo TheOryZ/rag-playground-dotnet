@@ -49,7 +49,7 @@ A small local web app (chat page and admin page), see [ADR-0011](docs/adr/0011-w
 set RAG_Admin__Password=choose-a-password
 dotnet run --project src/RagPlayground.Web
 ```
-Open `http://127.0.0.1:5088` (chat) and `http://127.0.0.1:5088/admin.html` (admin). Without `RAG_Admin__Password` the admin page stays closed. Run it with `dotnet run --project` (the content root must be the project folder). Uploads and review state go to the git-ignored `uploads/` folder next to the project.
+The web app does not create the database schema: run the CLI `ingest` command once first (it creates the tables). Open `http://127.0.0.1:5088` (chat) and `http://127.0.0.1:5088/admin.html` (admin). Without `RAG_Admin__Password` the admin page stays closed. Run it with `dotnet run --project` (the content root must be the project folder). Uploads and review state go to the git-ignored `uploads/` folder next to the project.
 
 An uploaded `.md`, `.docx` or `.pdf` goes through a Microsoft Agent Framework workflow: a rule-based scanner (no model, nothing leaves the machine) looks for ID numbers, IBANs, salary and disciplinary wording and personal contact data. A clean document is stored and embedded. A document that looks sensitive waits for your decision (mark confidential, store as is, reject); the question is saved in a checkpoint file, so it survives a restart. If a file cannot be read or the saved state is missing or corrupt, the document is **not** stored. The scanner is a safety net, not a confidentiality control: the marker below stays the rule. On the synthetic dataset it flags exactly the two confidential documents with no false alarms, but the rules were tuned on that data ([docs/experiments/review-scanner.md](docs/experiments/review-scanner.md)).
 
