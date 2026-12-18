@@ -6,6 +6,9 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RagPlayground.Core.Answering;
+using RagPlayground.Core.Ingestion;
+using RagPlayground.Infrastructure.Documents;
+using RagPlayground.Tests.Fakes;
 using RagPlayground.Core.Routing;
 using RagPlayground.Web;
 
@@ -29,8 +32,16 @@ public sealed class FakeQuestionService : IQuestionService
 public sealed class WebFactory : WebApplicationFactory<Program>
 {
     public FakeQuestionService Questions { get; } = new();
+    public InMemoryChunkStore Chunks { get; } = new();
     public string? AdminPassword { get; init; }
-    public string? UploadsRoot { get; init; }
+    public long? MaxUploadBytes { get; init; }
+    public string UploadsRoot { get; } = Path.Combine(Path.GetTempPath(), "rag-web-" + Guid.NewGuid().ToString("N"));
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing) { try { Directory.Delete(UploadsRoot, true); } catch { /* best effort */ } }
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -39,13 +50,18 @@ public sealed class WebFactory : WebApplicationFactory<Program>
         {
             var values = new Dictionary<string, string?> { ["Database:ConnectionString"] = "Server=unused;Database=unused" };
             if (AdminPassword is not null) values["Admin:Password"] = AdminPassword;
-            if (UploadsRoot is not null) values["Web:UploadsRoot"] = UploadsRoot;
+            values["Web:UploadsRoot"] = UploadsRoot;
+            if (MaxUploadBytes is not null) values["Web:MaxUploadBytes"] = MaxUploadBytes.Value.ToString();
             config.AddInMemoryCollection(values);
         });
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<IQuestionService>();
             services.AddSingleton<IQuestionService>(Questions);
+            // Gerçek SQL ve Ollama yerine bellek içi depo ve sahte embedding: inceleme hizmeti gerçek, alım hedefi sahte.
+            services.RemoveAll<IngestionService>();
+            services.AddSingleton(new IngestionService(Chunks, new FakeEmbeddingGenerator(),
+                extractors: [new DocxExtractor(), new PdfExtractor()]));
         });
     }
 }

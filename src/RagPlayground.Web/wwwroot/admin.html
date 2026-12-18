@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RAG Playground admin</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>Admin</h1>
+    <p class="hint"><a href="/">Back to chat</a> · Local only. Uploads are scanned; a document that looks sensitive waits for your decision before anything is stored.</p>
+    <p id="status" class="error" hidden></p>
+
+    <section id="login-box">
+      <h2>Sign in</h2>
+      <form id="login-form">
+        <input id="password" type="password" autocomplete="current-password" placeholder="Admin password" required>
+        <button type="submit">Sign in</button>
+      </form>
+    </section>
+
+    <div id="admin-box" hidden>
+      <section>
+        <h2>Upload a document</h2>
+        <p class="hint">Markdown, Word (.docx) or PDF. Stored documents are embedded and become searchable.</p>
+        <form id="upload-form">
+          <input id="file" type="file" accept=".md,.docx,.pdf" required>
+          <button id="upload-button" type="submit">Upload and review</button>
+        </form>
+        <p id="upload-result"></p>
+      </section>
+
+      <section>
+        <h2>Waiting for your decision</h2>
+        <p id="pending-empty" class="hint">Nothing is waiting.</p>
+        <div id="pending"></div>
+      </section>
+
+      <button id="logout" class="secondary" type="button">Sign out</button>
+    </div>
+  </main>
+  <script src="/admin.js"></script>
+</body>
+</html>

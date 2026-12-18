@@ -10,6 +10,16 @@ builder.Configuration.AddEnvironmentVariables(prefix: "RAG_");
 builder.WebHost.UseUrls(WebSettings.ResolveUrls(builder.Configuration).ToArray());
 builder.Services.AddRagPlayground(builder.Configuration);
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+builder.Services.AddSingleton<RagPlayground.Infrastructure.Review.IDocumentReviewService>(sp =>
+{
+    var config = sp.GetRequiredService<IConfiguration>();
+    var root = Path.GetFullPath(config["Web:UploadsRoot"] ?? "uploads", sp.GetRequiredService<IHostEnvironment>().ContentRootPath);
+    return new RagPlayground.Infrastructure.Review.DocumentReviewService(
+        root, config.GetValue("Web:MaxUploadBytes", 10_485_760L),
+        sp.GetRequiredService<RagPlayground.Core.Ingestion.IngestionService>(),
+        [new RagPlayground.Infrastructure.Documents.DocxExtractor(), new RagPlayground.Infrastructure.Documents.PdfExtractor()]);
+});
 builder.Services.AddSingleton(sp => new AdminAuth(sp.GetRequiredService<IConfiguration>()["Admin:Password"], sp.GetRequiredService<TimeProvider>()));
 
 var app = builder.Build();
