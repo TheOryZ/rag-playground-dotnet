@@ -5,6 +5,8 @@ using RagPlayground.Core.Answering;
 using RagPlayground.Core.Ingestion;
 using RagPlayground.Core.Models;
 using RagPlayground.Core.Retrieval;
+using RagPlayground.Core.Routing;
+using RagPlayground.Core.Sales;
 using RagPlayground.Tests.Fakes;
 
 namespace RagPlayground.Tests.Cli;
@@ -18,6 +20,8 @@ public sealed class CliAppTests : IDisposable
     private readonly StringWriter _out = new();
     private readonly StringWriter _err = new();
     private readonly ServiceProvider _services;
+    private IQuestionAgent? _agent;                       // set by a test before the first ask; null = agent not configured
+    private readonly FakeSeeder _seeder = new();
 
     public CliAppTests()
     {
@@ -28,6 +32,9 @@ public sealed class CliAppTests : IDisposable
         services.AddSingleton<IChatClient>(_chat);
         services.AddSingleton(sp => new IngestionService(_store, _embedder, extractors: [new FailingExtractor()]));
         services.AddSingleton(sp => new RagAnswerer(new Retriever(_store, _embedder), _chat));
+        services.AddSingleton(sp => new QuestionService(new Retriever(_store, _embedder), new ModelRouter(new RoutingOptions([], [])),
+            sp.GetRequiredService<RagAnswerer>(), _agent, () => true));
+        services.AddSingleton<ISalesSeeder>(_seeder);
         _services = services.BuildServiceProvider();
     }
 
@@ -244,5 +251,71 @@ public sealed class CliAppTests : IDisposable
         await Run(["ask", "Yakıt", "ek", "ücreti?"]);
 
         Assert.Contains("[hosted: LANGUAGE_HOSTED, 1 confidential document withheld]", _out.ToString());
+    }
+
+    private sealed class FakeSeeder : ISalesSeeder
+    {
+        public int Calls;
+        public Task<(int Orders, int Customers)> SeedAsync(CancellationToken ct) { Calls++; return Task.FromResult((1200, 25)); }
+    }
+
+    private sealed class FakeAgent(Answer? answer) : IQuestionAgent
+    {
+        public Task<Answer?> TryAnswerAsync(string question, CancellationToken ct) => Task.FromResult(answer);
+    }
+
+    [Fact]
+    public async Task Ask_WithAnAgentAnswer_PrintsToolLinesBeforeTheSources_AndTheAgentRoute()
+    {
+        _agent = new FakeAgent(new Answer("Total was 142,310.50 EUR.", ["sales database (GetSalesTotal)"], true, "en",
+            new RoutingDecision(ModelTarget.Hosted, "AGENT_HOSTED"),
+            ["[tool] GetSalesTotal(from=2026-03-01, to=2026-03-31) -> Total sales ... 142,310.50 EUR in 38 orders."]));
+
+        var code = await Run(["ask", "What", "were", "the", "sales", "in", "March", "2026?"]);
+
+        var text = _out.ToString();
+        Assert.Equal(0, code);
+        Assert.Contains("Total was 142,310.50 EUR.", text);
+        Assert.True(text.IndexOf("[tool] GetSalesTotal", StringComparison.Ordinal) < text.IndexOf("Sources:", StringComparison.Ordinal));
+        Assert.Contains("  - sales database (GetSalesTotal)", text);
+        Assert.Contains("[hosted: AGENT_HOSTED]", text);
+    }
+
+    [Fact]
+    public async Task Ask_WithoutAnAgent_PrintsNoToolLines()
+    {
+        StoreHit("hr/leave.md", 0.9);
+
+        await Run(["ask", "How", "many", "leave", "days?"]);
+
+        Assert.DoesNotContain("[tool]", _out.ToString());
+    }
+
+    [Fact]
+    public async Task SeedSales_PrintsTheCounts()
+    {
+        var code = await Run(["seed-sales"]);
+
+        Assert.Equal(0, code);
+        Assert.Contains("Seeded 1200 orders, 25 customers.", _out.ToString());
+        Assert.Equal(1, _seeder.Calls);
+    }
+
+    [Fact]
+    public async Task SeedSales_WithExtraArguments_PrintsUsage_AndReturns2()
+    {
+        var code = await Run(["seed-sales", "--drop"]);
+
+        Assert.Equal(2, code);
+        Assert.Equal(0, _seeder.Calls);
+        Assert.Contains("seed-sales", _err.ToString());
+    }
+
+    [Fact]
+    public async Task Usage_MentionsSeedSales()
+    {
+        await Run([]);
+
+        Assert.Contains("seed-sales", _err.ToString());
     }
 }
