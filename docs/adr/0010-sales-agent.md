@@ -14,11 +14,11 @@ ADR-0007 said: plain MEAI tool calling first, Microsoft Agent Framework (MAF) wh
 5. **Answers must be supported by tool results.** The grounding check ([ADR-0006](0006-grounding-check.md)) runs against what the tools returned (document chunks and rendered sales rows). An answer with **no tool evidence at all** is refused even if it contains no number, because the number check cannot catch "Paris.". The agent is told to quote tool values and not to compute; an answer that computes a new number may be refused (known cost). The retry of rule 7 does not apply: the answer already came from the hosted model.
 6. **Bounds:** 5 tool iterations, 60 s, every hosted request counted for the daily quota. Tool output is wrapped as data and `<` is escaped, as for documents.
 
-## Measured (real Gemini, `docs/experiments/sales-agent.md`, 2026-12-18, two runs)
-- Sales and mixed questions (7 questions, English and Turkish): **14/14 correct** in both runs, with the expected tools. The expected values were computed twice, in SQL and from the seed data, and agree.
-- The 12 golden document questions through the agent: **23/24 correct, 1 refused** (`parcel [tr]`, refused in both runs). The first run's table showed 7 false "wrong" results because Turkish answers were judged against English-format facts; that was a flaw in the experiment's classifier, fixed, and the second run uses the same accepted answers as `RagAnswerGoldenTests`.
+## Measured (real Gemini, `docs/experiments/sales-agent.md`, 2026-12-18, three runs)
+- Sales and mixed questions (7 questions, English and Turkish): **14/14 correct** in all three runs, with the expected tools. The expected values were computed twice, in SQL and from the seed data, and agree.
+- The 12 golden document questions through the agent: **23/24 correct, 1 refused** (`parcel [tr]`, refused in every run). The first run's table showed 7 false "wrong" results because Turkish answers were judged against English-format facts; that was a flaw in the experiment's classifier, fixed, and later runs use the same accepted answers as `RagAnswerGoldenTests`. The third run was made after the last code change (the real current date in the agent instructions) and gave the same result as the second.
 - Unrelated questions (3, English and Turkish): **6/6 refused**.
-- One question (`forklift [en]`) returned no agent answer in the first run (`NO_ANSWER`, no captured error). It answered correctly in 3 diagnostic runs and in the second run. The cause is **not established** (suspects: a transient tool or network error, or Gemini latency). In production a `null` agent result falls back to the document path.
+- One question (`forklift [en]`) returned no agent answer in the first run (`NO_ANSWER`, no captured error). It answered correctly in 3 diagnostic runs and in both later runs. The cause is **not established** (suspects: a transient tool or network error, or Gemini latency). In production a `null` agent result falls back to the document path.
 - One run per question and language, one model, one day: indicative, not a guarantee.
 
 ## Consequences
