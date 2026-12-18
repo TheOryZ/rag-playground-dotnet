@@ -20,3 +20,6 @@ Unit tests for the parser, loader, chunker, store (round trip and migration from
 - (+) The five policy documents can now go to the hosted model (the Turkish leave and rest questions that the local model refuses can be answered by Gemini).
 - (-) A new confidential document without the marker is treated as internal. The marker must be added by whoever writes the document; there is no automatic detection of personal data.
 - (-) The front matter is not part of the embedded text, so a question about "who may read this document" cannot find it.
+
+## Update (2026-12-18)
+Uploads through the web admin page now pass a review gate that scans for sensitive content and asks a human before storing, see [ADR-0011](0011-web-ui-and-review-workflow.md). The marker is still the rule; the scan is a safety net with false alarms and misses.

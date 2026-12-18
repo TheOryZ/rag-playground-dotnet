@@ -42,6 +42,17 @@ dotnet run --project src/RagPlayground.Cli -- ask "What is the fuel surcharge, a
 ```
 The CLI prints one `[tool] ...` line per tool call, then the sources (`sales database (GetSalesTotal)` for sales figures) and the route (`[hosted: AGENT_HOSTED]`). Without a key nothing changes: sales questions get the "not found" message. Measured on real Gemini: 14 of 14 sales and mixed questions correct, 23 of 24 document questions, 6 of 6 unrelated questions refused ([docs/experiments/sales-agent.md](docs/experiments/sales-agent.md), one run per question). Each agent question costs about two to three hosted requests. The sales data is sent to the hosted model on purpose in this playground; in a real company it would stay local (ADR-0007).
 
+## Web UI and the review workflow
+A small local web app (chat page and admin page), see [ADR-0011](docs/adr/0011-web-ui-and-review-workflow.md). It listens on `127.0.0.1` only.
+
+```
+set RAG_Admin__Password=choose-a-password
+dotnet run --project src/RagPlayground.Web
+```
+Open `http://127.0.0.1:5088` (chat) and `http://127.0.0.1:5088/admin.html` (admin). Without `RAG_Admin__Password` the admin page stays closed. Run it with `dotnet run --project` (the content root must be the project folder). Uploads and review state go to the git-ignored `uploads/` folder next to the project.
+
+An uploaded `.md`, `.docx` or `.pdf` goes through a Microsoft Agent Framework workflow: a rule-based scanner (no model, nothing leaves the machine) looks for ID numbers, IBANs, salary and disciplinary wording and personal contact data. A clean document is stored and embedded. A document that looks sensitive waits for your decision (mark confidential, store as is, reject); the question is saved in a checkpoint file, so it survives a restart. If a file cannot be read or the saved state is missing or corrupt, the document is **not** stored. The scanner is a safety net, not a confidentiality control: the marker below stays the rule. On the synthetic dataset it flags exactly the two confidential documents with no false alarms, but the rules were tuned on that data ([docs/experiments/review-scanner.md](docs/experiments/review-scanner.md)).
+
 ## Status
 Work in progress. Architecture decisions are recorded in [`docs/adr`](docs/adr).
 
