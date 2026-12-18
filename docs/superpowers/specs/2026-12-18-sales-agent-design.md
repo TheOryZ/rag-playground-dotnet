@@ -1,7 +1,7 @@
 # Design: sales data and document search behind one MAF agent
 
 - **Date:** 2026-12-18
-- **Status:** Draft, waiting for approval
+- **Status:** Approved by Kadir (2026-12-18), with routing option 1 (local first): the agent runs only when the router decides hosted or when no document chunk is retrieved.
 - **Follows:** ADR-0007 (direction), ADR-0003 (routing), ADR-0005 (confidentiality), ADR-0006 (grounding check)
 
 ## Intent
