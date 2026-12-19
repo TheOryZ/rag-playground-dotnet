@@ -3,78 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kestrel Haul · Document admin</title>
+  <title>Kestrel Haul Assistant · Documents</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <div class="shell">
-    <aside class="side">
-      <div class="brand">
-        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1f4fd8"/><path d="M7 22 L17 8 L27 22 L21 22 L17 16 L13 22 Z" fill="#fff"/></svg>
-        <div><b>Kestrel Haul</b><span>Knowledge Assistant</span></div>
-      </div>
-      <nav class="nav">
-        <a href="/">Assistant</a>
-        <a class="active" href="/admin.html">Document admin</a>
-      </nav>
-      <div class="foot"><span class="dot"></span>Local administration.<br>Uploads are scanned before anything is stored.</div>
-    </aside>
+    <header class="top">
+      <a class="brand" href="/">
+        <svg width="26" height="26" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#10a37f"/><path d="M7 22 L17 8 L27 22 L21 22 L17 16 L13 22 Z" fill="#fff"/></svg>
+        Kestrel Assistant <small>RAG playground</small>
+      </a>
+      <nav class="nav"><a href="/">Chat</a><a class="active" href="/admin.html">Documents</a></nav>
+      <div class="chips"><span id="session-chip" class="pill">Signed out</span><button id="logout" class="ghost" type="button" hidden>Sign out</button></div>
+    </header>
 
-    <div class="main">
-      <header class="topbar">
-        <div>
-          <h1>Document admin</h1>
-          <p>Upload documents, review anything that looks sensitive, and decide how it is stored.</p>
-        </div>
-        <div class="chips"><span id="session-chip" class="chip">Signed out</span><button id="logout" class="ghost" type="button" hidden>Sign out</button></div>
-      </header>
+    <main class="content">
+      <div class="col page">
+        <h1>Documents</h1>
+        <p class="lead">Upload documents, review anything that looks sensitive and decide how it is stored.</p>
+        <div id="status" class="notice error" hidden></div>
 
-      <div class="content narrow">
-        <div class="wrap">
-          <div id="status" class="notice error" hidden></div>
+        <section id="disabled-box" class="card login" hidden>
+          <h2>Admin is switched off</h2>
+          <p class="sub">The server did not receive an admin password, so it keeps this page closed on purpose.</p>
+          <p class="help">Set <code>RAG_Admin__Password</code> and start the server from a <b>new</b> terminal (or restart Visual Studio): a program only reads environment variables when it starts. Then reload this page.</p>
+        </section>
 
-          <section id="disabled-box" class="card login" hidden>
-            <h2>Admin is switched off</h2>
-            <p class="sub">The server did not receive an admin password, so it keeps this page closed on purpose.</p>
-            <p class="help">Set <code>RAG_Admin__Password</code> and start the server from a <b>new</b> terminal (or restart Visual Studio): a program only reads environment variables when it starts. Then reload this page.</p>
-          </section>
+        <section id="login-box" class="card login" hidden>
+          <h2>Sign in</h2>
+          <p class="sub">Enter the admin password to manage documents.</p>
+          <form id="login-form">
+            <input id="password" type="password" autocomplete="current-password" placeholder="Admin password" required>
+            <button type="submit">Sign in</button>
+          </form>
+        </section>
 
-          <section id="login-box" class="card login" hidden>
-            <h2>Sign in</h2>
-            <p class="sub">Enter the admin password to manage documents.</p>
-            <form id="login-form">
-              <input id="password" type="password" autocomplete="current-password" placeholder="Admin password" required>
-              <button type="submit">Sign in</button>
+        <div id="admin-box" class="grid" hidden>
+          <section class="card">
+            <h2>Upload a document</h2>
+            <p class="sub">Markdown, Word (.docx) or PDF, up to 10 MB. Clean documents are embedded right away.</p>
+            <form id="upload-form">
+              <label class="drop" id="drop" for="file">
+                <b>Drop a file here</b>
+                <span>or click to choose</span>
+                <input id="file" type="file" accept=".md,.docx,.pdf" required>
+              </label>
+              <p id="picked" class="picked">No file chosen.</p>
+              <div class="actions"><button id="upload-button" type="submit">Upload and review</button></div>
             </form>
+            <p id="upload-result" class="picked"></p>
           </section>
 
-          <div id="admin-box" class="grid cols" hidden>
-            <section class="card">
-              <h2>Upload a document</h2>
-              <p class="sub">Markdown, Word (.docx) or PDF, up to 10 MB. Clean documents are embedded right away.</p>
-              <form id="upload-form">
-                <label class="drop" id="drop" for="file">
-                  <b>Drop a file here</b>
-                  <span>or click to choose</span>
-                  <input id="file" type="file" accept=".md,.docx,.pdf" required>
-                </label>
-                <p id="picked" class="picked">No file chosen.</p>
-                <div class="actions"><button id="upload-button" type="submit">Upload and review</button></div>
-              </form>
-              <p id="upload-result" class="picked"></p>
-            </section>
-
-            <section class="card">
-              <h2>Waiting for your decision</h2>
-              <p class="sub">These documents look sensitive. Nothing is stored until you decide.</p>
-              <div id="pending-empty" class="empty-state">Nothing is waiting.</div>
-              <div id="pending"></div>
-            </section>
-          </div>
+          <section class="card">
+            <h2>Waiting for your decision</h2>
+            <p class="sub">These documents look sensitive. Nothing is stored until you decide.</p>
+            <div id="pending-empty" class="empty-state">Nothing is waiting.</div>
+            <div id="pending"></div>
+          </section>
         </div>
       </div>
-    </div>
+    </main>
   </div>
   <script src="/admin.js"></script>
 </body>

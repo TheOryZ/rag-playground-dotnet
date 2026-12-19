@@ -25,7 +25,7 @@ function showState(state) {            // 'disabled' | 'login' | 'admin'
   el('logout').hidden = state !== 'admin';
   const chip = el('session-chip');
   chip.textContent = state === 'admin' ? 'Signed in' : state === 'disabled' ? 'Admin off' : 'Signed out';
-  chip.className = 'chip ' + (state === 'admin' ? 'ok' : state === 'disabled' ? 'bad' : '');
+  chip.className = 'pill ' + (state === 'admin' ? 'ok' : state === 'disabled' ? 'bad' : '');
 }
 
 function describe(outcome) {
@@ -62,11 +62,11 @@ async function loadPending() {
   for (const review of result.data) {
     const card = make('div', 'review');
     const head = make('header');
-    head.append(make('b', '', review.label), make('span', 'chip warn', 'Needs review'));
+    head.append(make('b', '', review.label), make('span', 'pill warn', 'Needs review'));
     const signals = make('ul', 'signals');
     for (const signal of review.signals) {
       const li = make('li');
-      li.append(make('span', 'chip', signal.name), make('code', '', signal.excerpt));
+      li.append(make('span', 'pill', signal.name), make('code', '', signal.excerpt));
       signals.appendChild(li);
     }
     const actions = make('div', 'actions');

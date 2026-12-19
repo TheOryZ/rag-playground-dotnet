@@ -3,54 +3,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kestrel Haul · Knowledge Assistant</title>
+  <title>Kestrel Haul Assistant</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <div class="shell">
-    <aside class="side">
-      <div class="brand">
-        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1f4fd8"/><path d="M7 22 L17 8 L27 22 L21 22 L17 16 L13 22 Z" fill="#fff"/></svg>
-        <div><b>Kestrel Haul</b><span>Knowledge Assistant</span></div>
-      </div>
-      <nav class="nav">
-        <a class="active" href="/">Assistant</a>
-        <a href="/admin.html">Document admin</a>
-      </nav>
-      <div class="foot"><span class="dot"></span>Runs on this computer only.<br>Confidential documents never leave it.</div>
-    </aside>
+    <header class="top">
+      <a class="brand" href="/">
+        <svg width="26" height="26" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#10a37f"/><path d="M7 22 L17 8 L27 22 L21 22 L17 16 L13 22 Z" fill="#fff"/></svg>
+        Kestrel Assistant <small>RAG playground</small>
+      </a>
+      <nav class="nav"><a class="active" href="/">Chat</a><a href="/admin.html">Documents</a></nav>
+    </header>
 
-    <div class="main">
-      <header class="topbar">
-        <div>
-          <h1>Ask the company knowledge base</h1>
-          <p>Answers come from internal documents and the sales database, with sources.</p>
-        </div>
-        <div class="chips"><span class="chip">Documents</span><span class="chip">Sales data</span><span class="chip">EN · TR</span></div>
-      </header>
-
-      <div class="content" id="content">
-        <div class="empty" id="empty">
-          <h2>How can I help?</h2>
-          <p>Ask about policies, procedures and prices in the documents, or about sales figures. Each question is answered on its own.</p>
+    <main class="content" id="content">
+      <div class="col">
+        <section class="hello" id="hello">
+          <svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#10a37f"/><path d="M7 22 L17 8 L27 22 L21 22 L17 16 L13 22 Z" fill="#fff"/></svg>
+          <h2>What would you like to know?</h2>
+          <p>Ask about company policies, procedures and prices, or about sales figures. English or Turkish.</p>
           <div class="suggest" id="suggest">
-            <button type="button" data-q="What is the fuel surcharge?"><small>Pricing</small>What is the fuel surcharge?</button>
-            <button type="button" data-q="Within how many days must a claim for visible damage be filed?"><small>Claims</small>Within how many days must a claim for visible damage be filed?</button>
-            <button type="button" data-q="Yıllık izin hakkım 5 yıllık hizmetten sonra kaç gün?"><small>HR · Türkçe</small>Yıllık izin hakkım 5 yıllık hizmetten sonra kaç gün?</button>
-            <button type="button" data-q="What were the total sales in Germany in March 2026?"><small>Sales data</small>What were the total sales in Germany in March 2026?</button>
+            <button type="button" data-q="What is the fuel surcharge?">What is the fuel surcharge?</button>
+            <button type="button" data-q="Within how many days must a claim for visible damage be filed?">Claim deadline for visible damage</button>
+            <button type="button" data-q="Yıllık izin hakkım 5 yıllık hizmetten sonra kaç gün?">5 yıllık hizmette izin hakkı</button>
+            <button type="button" data-q="What were the total sales in Germany in March 2026?">Sales in Germany, March 2026</button>
           </div>
-        </div>
+        </section>
         <div class="thread" id="thread"></div>
       </div>
+    </main>
 
-      <div class="composer">
-        <form id="ask-form">
-          <textarea id="question" rows="1" maxlength="2000" placeholder="Ask a question. Enter sends, Shift+Enter adds a line." required></textarea>
-          <button id="send" type="submit">Ask</button>
-        </form>
-        <div class="count"><span>Answers can be wrong. Check the sources.</span><span id="count">0 / 2000</span></div>
-      </div>
+    <div class="composer">
+      <form id="ask-form">
+        <textarea id="question" rows="1" maxlength="2000" placeholder="Message the assistant" required></textarea>
+        <button id="send" class="send" type="submit" aria-label="Send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+      </form>
+      <p class="note">Runs on this computer. Answers come from the documents and can still be wrong, so check the sources.</p>
     </div>
   </div>
   <script src="/chat.js"></script>
