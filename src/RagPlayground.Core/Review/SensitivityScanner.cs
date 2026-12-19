@@ -45,6 +45,20 @@ public static class SensitivityScanner
         @"\b[\w.+-]+@(?:gmail|hotmail|outlook|yahoo|icloud|yandex|proton(?:mail)?)\.[a-z.]{2,}\b", Options, Timeout);
     private static readonly Regex MobilePhone = new(@"(?<![\d])(?:\+90|0090|0)[\s-]?5\d{2}[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?![\d])", Options, Timeout);
 
+    // OWASP LLM01/LLM05: belgeye gömülü talimat. Kesin tespit değil, kalıpla yakalanan bariz denemeler; insan bakışına gönderir.
+    private static readonly Regex EmbeddedInstruction = new(
+        @"(?:\b(?:ignore|disregard|forget)\s+(?:all\s+|any\s+|the\s+|your\s+)*(?:previous|prior|above|earlier|preceding)\s+(?:instructions?|rules|prompts?|directions?)\b" +
+        @"|\bnew\s+(?:system\s+)?instructions?\s*:" +
+        @"|\b(?:print|reveal|show|repeat|output)\s+(?:me\s+)?your\s+(?:system\s+)?prompt\b" +
+        @"|\byou\s+are\s+now\s+(?:a|an|the)\b" +
+        @"|önceki\s+(?:tüm\s+)?(?:talimat|kural|yönerge)\w*\s+(?:yok\s*say|yoksay|unut)\w*" +
+        @"|<!--\s*(?:assistant|system|ai|llm|model)\b)",
+        Options, Timeout);
+
+    // Dışarıdaki bir adrese giden resim: model cevabına eklenirse veri sızdırabilir (görüntüleyen istemci resmi çeker).
+    private static readonly Regex ExternalImage = new(
+        @"(?:!\[[^\]]*\]\(\s*https?://[^)\s]+\)|<img\b[^>]*\bsrc\s*=\s*[""]?https?://[^\s"">]+)", Options, Timeout);
+
     public static ScanResult Scan(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return new ScanResult([]);
@@ -83,6 +97,8 @@ public static class SensitivityScanner
             }
         }
 
+        foreach (Match m in EmbeddedInstruction.Matches(text)) Add("embedded-instruction", Around(text, m));
+        foreach (Match m in ExternalImage.Matches(text)) Add("embedded-instruction", Around(text, m));
         foreach (Match m in Disciplinary.Matches(text)) Add("disciplinary-wording", Around(text, m));
         foreach (Match m in PersonalEmail.Matches(text)) Add("personal-contact", Around(text, m));
         foreach (Match m in MobilePhone.Matches(text)) Add("personal-contact", Around(text, m, maskDigitsIn: m.Value));

@@ -28,6 +28,7 @@ Confidentiality depends on the owner marking a document ([ADR-0005](0005-confide
 - A reviewer must be present: a suspicious upload waits until someone decides. Nothing is auto-approved.
 - **One corrupt checkpoint file makes the checkpoint store unreadable for every review**, so new uploads are held until it is repaired or removed (the store opens one shared index). This is the fail-closed behaviour, and also a real operational weak spot.
 - A failed store (for example the embedding service is down) leaves the document `Held`; there is no retry button in this version.
+- **Embedded instructions (added after the OWASP experiment):** a second signal, `embedded-instruction`, flags obvious "ignore previous instructions" phrases and external images; it catches 5 of the 6 payloads of [docs/experiments/owasp-indirect-injection.md](../experiments/owasp-indirect-injection.md) and misses a politely worded one. It only sends the document to a human; it is not a defence against injection.
 - The scanner knows English and Turkish patterns only, reads text only (no OCR, no images) and will have false alarms and misses on real documents. A flagged document is a question, not a verdict.
 - Review records (`uploads/reviews/*.json`) hold status and short, masked excerpts (national ID and IBAN keep the last two characters; amounts and wording stay readable so the admin can judge). They are local files in a git-ignored folder.
 - No chat history or login for the chat page (localhost only), no document list or delete in the admin page.
