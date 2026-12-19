@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using RagPlayground.Core.Answering;
 using RagPlayground.Core.Routing;
 using RagPlayground.Infrastructure;
@@ -10,6 +11,20 @@ builder.Configuration.AddEnvironmentVariables(prefix: "RAG_");
 builder.WebHost.UseUrls(WebSettings.ResolveUrls(builder.Configuration).ToArray());
 builder.Services.AddRagPlayground(builder.Configuration);
 builder.Services.AddSingleton(TimeProvider.System);
+// OWASP LLM06: her soru bir model çağrısı. Tek kullanıcılı localhost için cömert, ama kaçak bir döngüyü durdurur.
+// Ayar, uygulama kurulurken değil seçenekler çözülürken okunur (test ve ortam yapılandırması da geçerli olsun).
+builder.Services.AddOptions<RateLimiterOptions>().Configure<IConfiguration>((o, config) =>
+{
+    var askPerMinute = config.GetValue("Web:AskPerMinute", 20);
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddFixedWindowLimiter("ask", w => { w.PermitLimit = askPerMinute; w.Window = TimeSpan.FromMinutes(1); w.QueueLimit = 0; });
+    o.OnRejected = (context, _) =>
+    {
+        context.HttpContext.Response.Headers.RetryAfter = "60";
+        return ValueTask.CompletedTask;
+    };
+});
+builder.Services.AddRateLimiter(_ => { });
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddSingleton<RagPlayground.Infrastructure.Review.IDocumentReviewService>(sp =>
 {
@@ -41,6 +56,7 @@ app.Use(async (context, next) =>
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
+app.UseRateLimiter();
 
 app.MapAdminEndpoints();
 
@@ -62,7 +78,7 @@ app.MapPost("/api/ask", async (AskRequest? request, IQuestionService questions, 
         log.LogError(ex, "Answering failed");
         return Results.Json(new { error = "Something went wrong while answering. Check that the database and Ollama are running." }, statusCode: 500);
     }
-});
+}).RequireRateLimiting("ask");
 
 app.Run();
 

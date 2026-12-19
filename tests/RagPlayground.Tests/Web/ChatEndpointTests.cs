@@ -17,6 +17,7 @@ namespace RagPlayground.Tests.Web;
 public sealed class FakeQuestionService : IQuestionService
 {
     public string? LastQuestion { get; private set; }
+    public int Calls { get; private set; }
     public Exception? Throw { get; set; }
     public Answer Next { get; set; } = new("Collect parcels at the depot desk.", ["customer/parcel-locker-guide.pdf"], true, "en",
         new RoutingDecision(ModelTarget.Hosted, "AGENT_HOSTED"), ["[tool] GetSalesTotal(2026-03-01, 2026-03-31)"]);
@@ -24,6 +25,7 @@ public sealed class FakeQuestionService : IQuestionService
     public Task<Answer> AskAsync(string question, CancellationToken ct)
     {
         LastQuestion = question;
+        Calls++;
         if (Throw is not null) throw Throw;
         return Task.FromResult(Next);
     }
@@ -35,6 +37,7 @@ public sealed class WebFactory : WebApplicationFactory<Program>
     public InMemoryChunkStore Chunks { get; } = new();
     public string? AdminPassword { get; init; }
     public long? MaxUploadBytes { get; init; }
+    public int? AskPerMinute { get; init; }
     public string UploadsRoot { get; } = Path.Combine(Path.GetTempPath(), "rag-web-" + Guid.NewGuid().ToString("N"));
 
     protected override void Dispose(bool disposing)
@@ -52,6 +55,7 @@ public sealed class WebFactory : WebApplicationFactory<Program>
             if (AdminPassword is not null) values["Admin:Password"] = AdminPassword;
             values["Web:UploadsRoot"] = UploadsRoot;
             if (MaxUploadBytes is not null) values["Web:MaxUploadBytes"] = MaxUploadBytes.Value.ToString();
+            if (AskPerMinute is not null) values["Web:AskPerMinute"] = AskPerMinute.Value.ToString();
             config.AddInMemoryCollection(values);
         });
         builder.ConfigureServices(services =>
