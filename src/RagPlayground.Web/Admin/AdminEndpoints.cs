@@ -24,7 +24,7 @@ public static class AdminEndpoints
             var auth = context.HttpContext.RequestServices.GetRequiredService<AdminAuth>();
             return auth.Enabled
                 ? await next(context)
-                : Results.Json(new { error = "Admin is disabled. Set the environment variable RAG_Admin__Password and restart." }, statusCode: 503);
+                : Results.Json(new { error = "Admin is disabled: the server did not receive RAG_Admin__Password. Set it and start the server from a new terminal." }, statusCode: 503);
         });
 
         // 2) Yazan her istek özel bir başlık ister: başka bir sitenin formu bu başlığı gönderemez (CSRF; çerez ayrıca SameSite=Strict).

@@ -3,27 +3,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RAG Playground</title>
+  <title>Kestrel Haul · Knowledge Assistant</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <main>
-    <h1>RAG Playground</h1>
-    <p class="hint">Ask about the Kestrel Haul documents or sales. Runs on this computer only. <a href="/admin.html">Admin</a></p>
-    <form id="ask-form">
-      <textarea id="question" rows="3" maxlength="2000" placeholder="For example: What is the fuel surcharge?" required></textarea>
-      <button id="send" type="submit">Ask</button>
-    </form>
-    <section id="result" hidden>
-      <h2>Answer</h2>
-      <p id="answer"></p>
-      <p id="route" class="meta"></p>
-      <ul id="tools" class="meta"></ul>
-      <h3>Sources</h3>
-      <ul id="sources"></ul>
-    </section>
-    <p id="error" class="error" hidden></p>
-  </main>
+  <div class="shell">
+    <aside class="side">
+      <div class="brand">
+        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1f4fd8"/><path d="M7 22 L17 8 L27 22 L21 22 L17 16 L13 22 Z" fill="#fff"/></svg>
+        <div><b>Kestrel Haul</b><span>Knowledge Assistant</span></div>
+      </div>
+      <nav class="nav">
+        <a class="active" href="/">Assistant</a>
+        <a href="/admin.html">Document admin</a>
+      </nav>
+      <div class="foot"><span class="dot"></span>Runs on this computer only.<br>Confidential documents never leave it.</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>Ask the company knowledge base</h1>
+          <p>Answers come from internal documents and the sales database, with sources.</p>
+        </div>
+        <div class="chips"><span class="chip">Documents</span><span class="chip">Sales data</span><span class="chip">EN · TR</span></div>
+      </header>
+
+      <div class="content" id="content">
+        <div class="empty" id="empty">
+          <h2>How can I help?</h2>
+          <p>Ask about policies, procedures and prices in the documents, or about sales figures. Each question is answered on its own.</p>
+          <div class="suggest" id="suggest">
+            <button type="button" data-q="What is the fuel surcharge?"><small>Pricing</small>What is the fuel surcharge?</button>
+            <button type="button" data-q="Within how many days must a claim for visible damage be filed?"><small>Claims</small>Within how many days must a claim for visible damage be filed?</button>
+            <button type="button" data-q="Yıllık izin hakkım 5 yıllık hizmetten sonra kaç gün?"><small>HR · Türkçe</small>Yıllık izin hakkım 5 yıllık hizmetten sonra kaç gün?</button>
+            <button type="button" data-q="What were the total sales in Germany in March 2026?"><small>Sales data</small>What were the total sales in Germany in March 2026?</button>
+          </div>
+        </div>
+        <div class="thread" id="thread"></div>
+      </div>
+
+      <div class="composer">
+        <form id="ask-form">
+          <textarea id="question" rows="1" maxlength="2000" placeholder="Ask a question. Enter sends, Shift+Enter adds a line." required></textarea>
+          <button id="send" type="submit">Ask</button>
+        </form>
+        <div class="count"><span>Answers can be wrong. Check the sources.</span><span id="count">0 / 2000</span></div>
+      </div>
+    </div>
+  </div>
   <script src="/chat.js"></script>
 </body>
 </html>
